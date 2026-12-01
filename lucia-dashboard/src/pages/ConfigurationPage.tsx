@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   fetchConfigSchema,
   fetchConfigSection,
@@ -21,6 +22,16 @@ import type {
 } from '../api'
 import type { ModelProvider } from '../types'
 import ToggleSwitch from '../components/ToggleSwitch'
+import Tabs from '../components/Tabs'
+import { tabPanelProps } from '../components/tabPanelProps'
+import SingleSignOnPanel from '../components/configuration/SingleSignOnPanel'
+
+type ConfigurationView = 'settings' | 'sso'
+
+const VIEWS = [
+  { id: 'settings' as const, label: 'Settings' },
+  { id: 'sso' as const, label: 'Single sign-on' },
+]
 
 /* ------------------------------------------------------------------ */
 /*  Connection Strings Editor                                          */
@@ -621,6 +632,9 @@ function MusicAssistantTestButton({ integrationId, url, token }: MusicAssistantT
 /* ------------------------------------------------------------------ */
 
 export default function ConfigurationPage() {
+  const [parameters, setParameters] = useSearchParams()
+  const view: ConfigurationView = parameters.get('tab') === 'sso' ? 'sso' : 'settings'
+
   // Schema & section state
   const [schemas, setSchemas] = useState<ConfigSectionSchema[]>([])
   const [activeSection, setActiveSection] = useState<string | null>(null)
@@ -876,194 +890,207 @@ export default function ConfigurationPage() {
       />
 
       {/* Header */}
-      <header className="flex flex-col gap-3 border-b border-stone px-4 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+      <header className="flex flex-col gap-3 px-4 pb-3 pt-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <div>
           <h1 className="font-display text-xl font-semibold text-light">Configuration</h1>
           <p className="mt-0.5 text-sm text-dust">
-            Manage platform settings and connection strings
+            Manage platform settings, connection strings, and single sign-on
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <ToggleSwitch
-              checked={showSecrets}
-              onChange={setShowSecrets}
-              label="Show secrets"
-            />
-            <span className="text-sm text-dust">
-              {showSecrets ? (
-                <span className="flex items-center gap-1 text-amber">
-                  <span>👁</span> Secrets visible
-                </span>
-              ) : (
-                'Show secrets'
-              )}
-            </span>
+        {view === 'settings' && (
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="flex items-center gap-2">
+              <ToggleSwitch
+                checked={showSecrets}
+                onChange={setShowSecrets}
+                label="Show secrets"
+              />
+              <span className="text-sm text-dust">
+                {showSecrets ? (
+                  <span className="flex items-center gap-1 text-amber">
+                    <span>👁</span> Secrets visible
+                  </span>
+                ) : (
+                  'Show secrets'
+                )}
+              </span>
+            </div>
+            <button
+              onClick={() => setResetDialogOpen(true)}
+              className="rounded-xl border border-red-500/30 bg-ember/10 px-4 py-2 text-sm font-medium text-rose hover:bg-ember/15 transition-colors"
+            >
+              Reset All
+            </button>
           </div>
-          <button
-            onClick={() => setResetDialogOpen(true)}
-            className="rounded-xl border border-red-500/30 bg-ember/10 px-4 py-2 text-sm font-medium text-rose hover:bg-ember/15 transition-colors"
-          >
-            Reset All
-          </button>
-        </div>
+        )}
       </header>
 
-      {/* Body: sidebar + form */}
-      <div className="flex flex-1 flex-col overflow-hidden md:flex-row">
-        {/* Mobile section selector */}
-        <div className="border-b border-stone bg-basalt/60 px-4 py-3 md:hidden">
-          <label className="mb-1 block text-xs text-dust">Section</label>
-          <CustomSelect
-            options={schemas.map((s) => ({
-              value: s.section,
-              label: `${s.section}${s.description ? ` — ${s.description}` : ''}`,
-            }))}
-            value={activeSection ?? ''}
-            onChange={handleSectionChange}
-            className="w-full"
-          />
-        </div>
+      <Tabs label="Configuration" idPrefix="configuration" className="px-4 sm:px-6" tabs={VIEWS} value={view}
+        onChange={next => setParameters(next === 'sso' ? { tab: 'sso' } : {}, { replace: true })} />
 
-        {/* Desktop section sidebar */}
-        <nav className="hidden w-64 shrink-0 overflow-y-auto border-r border-stone bg-basalt/60 py-2 md:block">
-          {schemas.map((s) => {
-            const isActive = s.section === activeSection
-            return (
-              <button
-                key={s.section}
-                onClick={() => handleSectionChange(s.section)}
-                className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors ${
-                  isActive
-                    ? 'bg-amber-glow/10 border-r-2 border-amber text-light font-medium'
-                    : 'text-dust hover:bg-basalt/50 hover:text-light'
-                }`}
-              >
-                <span
-                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${
+      {view === 'sso' ? (
+        <main {...tabPanelProps('configuration', 'sso')} className="flex-1 overflow-y-auto p-4 focus-visible:outline-none sm:p-6">
+          <div className="mx-auto max-w-3xl">
+            <SingleSignOnPanel />
+          </div>
+        </main>
+      ) : (
+        /* Body: sidebar + form */
+        <div {...tabPanelProps('configuration', 'settings')} className="flex flex-1 flex-col overflow-hidden focus-visible:outline-none md:flex-row">
+          {/* Mobile section selector */}
+          <div className="border-b border-stone bg-basalt/60 px-4 py-3 md:hidden">
+            <label className="mb-1 block text-xs text-dust">Section</label>
+            <CustomSelect
+              options={schemas.map((s) => ({
+                value: s.section,
+                label: `${s.section}${s.description ? ` — ${s.description}` : ''}`,
+              }))}
+              value={activeSection ?? ''}
+              onChange={handleSectionChange}
+              className="w-full"
+            />
+          </div>
+
+          {/* Desktop section sidebar */}
+          <nav className="hidden w-64 shrink-0 overflow-y-auto border-r border-stone bg-basalt/60 py-2 md:block">
+            {schemas.map((s) => {
+              const isActive = s.section === activeSection
+              return (
+                <button
+                  key={s.section}
+                  onClick={() => handleSectionChange(s.section)}
+                  className={`flex w-full items-center gap-3 px-4 py-3 text-left text-sm transition-colors ${
                     isActive
-                      ? 'bg-amber-glow/20 text-amber'
-                      : 'bg-basalt text-dust'
+                      ? 'bg-amber-glow/10 border-r-2 border-amber text-light font-medium'
+                      : 'text-dust hover:bg-basalt/50 hover:text-light'
                   }`}
                 >
-                  {s.section.charAt(0).toUpperCase()}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <span className="block truncate">{s.section}</span>
-                  {s.description && (
-                    <span className="block truncate text-xs text-dust">
-                      {s.description}
-                    </span>
-                  )}
-                </div>
-              </button>
-            )
-          })}
-          {schemas.length === 0 && (
-            <p className="px-4 py-6 text-center text-sm text-dust">
-              No configuration sections found
-            </p>
-          )}
-        </nav>
-
-        {/* Form panel */}
-        <main className="flex-1 overflow-y-auto p-4 sm:p-6">
-          {!activeSchema ? (
-            <div className="flex h-full items-center justify-center text-dust">
-              Select a section to configure
-            </div>
-          ) : sectionLoading ? (
-            <div className="flex h-full items-center justify-center text-dust">
-              <svg
-                className="mr-3 h-5 w-5 animate-spin text-amber"
-                viewBox="0 0 24 24"
-                fill="none"
-              >
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-              </svg>
-              Loading section…
-            </div>
-          ) : (
-            <div className="mx-auto max-w-3xl">
-              {/* Section header */}
-              <div className="mb-6">
-                <h2 className="text-lg font-semibold text-light">{activeSchema.section}</h2>
-                {activeSchema.description && (
-                  <p className="mt-1 text-sm text-dust">{activeSchema.description}</p>
-                )}
-              </div>
-
-              {/* Form */}
-              <div className="rounded-xl border border-stone bg-charcoal p-4 sm:p-6">
-                <SectionForm
-                  schema={activeSchema}
-                  values={formValues}
-                  sensitiveKeys={sensitiveKeys}
-                  showSecrets={showSecrets}
-                  onValuesChange={setFormValues}
-                />
-              </div>
-
-              {/* Section-specific actions */}
-              {activeSchema.section === 'MusicAssistant' && (
-                <MusicAssistantTestButton
-                  integrationId={formValues['IntegrationId'] ?? ''}
-                  url={formValues['Url'] ?? ''}
-                  token={formValues['Token'] ?? ''}
-                />
-              )}
-
-              {/* Action bar */}
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                <div>
-                  {isDirty() && (
-                    <span className="flex items-center gap-2 text-sm text-amber">
-                      <span className="inline-block h-2 w-2 rounded-full bg-yellow-400" />
-                      Unsaved changes
-                    </span>
-                  )}
-                </div>
-                <div className="flex gap-3">
-                  {isDirty() && (
-                    <button
-                      onClick={handleDiscard}
-                      className="rounded-xl bg-basalt px-4 py-2 text-sm font-medium text-fog hover:bg-stone transition-colors"
-                    >
-                      Discard
-                    </button>
-                  )}
-                  <button
-                    onClick={handleSave}
-                    disabled={saving || !isDirty()}
-                    className={`rounded-xl px-5 py-2 text-sm font-medium transition-colors ${
-                      saving || !isDirty()
-                        ? 'bg-amber/40 text-dust cursor-not-allowed'
-                        : 'bg-amber text-on-accent hover:bg-amber-glow'
+                  <span
+                    className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-xs font-bold ${
+                      isActive
+                        ? 'bg-amber-glow/20 text-amber'
+                        : 'bg-basalt text-dust'
                     }`}
                   >
-                    {saving ? (
-                      <span className="flex items-center gap-2">
-                        <svg
-                          className="h-4 w-4 animate-spin"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                        >
-                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                        </svg>
-                        Saving…
+                    {s.section.charAt(0).toUpperCase()}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate">{s.section}</span>
+                    {s.description && (
+                      <span className="block truncate text-xs text-dust">
+                        {s.description}
                       </span>
-                    ) : (
-                      'Save Changes'
                     )}
-                  </button>
+                  </div>
+                </button>
+              )
+            })}
+            {schemas.length === 0 && (
+              <p className="px-4 py-6 text-center text-sm text-dust">
+                No configuration sections found
+              </p>
+            )}
+          </nav>
+
+          {/* Form panel */}
+          <main className="flex-1 overflow-y-auto p-4 sm:p-6">
+            {!activeSchema ? (
+              <div className="flex h-full items-center justify-center text-dust">
+                Select a section to configure
+              </div>
+            ) : sectionLoading ? (
+              <div className="flex h-full items-center justify-center text-dust">
+                <svg
+                  className="mr-3 h-5 w-5 animate-spin text-amber"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                >
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                </svg>
+                Loading section…
+              </div>
+            ) : (
+              <div className="mx-auto max-w-3xl">
+                {/* Section header */}
+                <div className="mb-6">
+                  <h2 className="text-lg font-semibold text-light">{activeSchema.section}</h2>
+                  {activeSchema.description && (
+                    <p className="mt-1 text-sm text-dust">{activeSchema.description}</p>
+                  )}
+                </div>
+
+                {/* Form */}
+                <div className="rounded-xl border border-stone bg-charcoal p-4 sm:p-6">
+                  <SectionForm
+                    schema={activeSchema}
+                    values={formValues}
+                    sensitiveKeys={sensitiveKeys}
+                    showSecrets={showSecrets}
+                    onValuesChange={setFormValues}
+                  />
+                </div>
+
+                {/* Section-specific actions */}
+                {activeSchema.section === 'MusicAssistant' && (
+                  <MusicAssistantTestButton
+                    integrationId={formValues['IntegrationId'] ?? ''}
+                    url={formValues['Url'] ?? ''}
+                    token={formValues['Token'] ?? ''}
+                  />
+                )}
+
+                {/* Action bar */}
+                <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    {isDirty() && (
+                      <span className="flex items-center gap-2 text-sm text-amber">
+                        <span className="inline-block h-2 w-2 rounded-full bg-yellow-400" />
+                        Unsaved changes
+                      </span>
+                    )}
+                  </div>
+                  <div className="flex gap-3">
+                    {isDirty() && (
+                      <button
+                        onClick={handleDiscard}
+                        className="rounded-xl bg-basalt px-4 py-2 text-sm font-medium text-fog hover:bg-stone transition-colors"
+                      >
+                        Discard
+                      </button>
+                    )}
+                    <button
+                      onClick={handleSave}
+                      disabled={saving || !isDirty()}
+                      className={`rounded-xl px-5 py-2 text-sm font-medium transition-colors ${
+                        saving || !isDirty()
+                          ? 'bg-amber/40 text-dust cursor-not-allowed'
+                          : 'bg-amber text-on-accent hover:bg-amber-glow'
+                      }`}
+                    >
+                      {saving ? (
+                        <span className="flex items-center gap-2">
+                          <svg
+                            className="h-4 w-4 animate-spin"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                          >
+                            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                          </svg>
+                          Saving…
+                        </span>
+                      ) : (
+                        'Save Changes'
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
-            </div>
-          )}
-        </main>
-      </div>
+            )}
+          </main>
+        </div>
+      )}
     </div>
   )
 }

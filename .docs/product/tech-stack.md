@@ -105,8 +105,8 @@
 - **Storage:** Secure configuration management
 
 ### Lucia API authentication
-- **Portal and integrations:** Hashed `lk_` API keys (`X-API-Key`) and HMAC-signed session cookies. Portal sign-in accepts only full-access (`*`) keys.
-- **Family members:** Member-only (`member` scope) device keys issued through one-time QR pairing codes, plus optional OIDC bearer tokens via Microsoft.AspNetCore.Authentication.JwtBearer 10.0.12. Both resolve to a `FamilyMember` through an administrator-managed identity link, and reach only endpoints that use the `Member` policy.
+- **Portal and integrations:** Hashed `lk_` API keys (`X-API-Key`) and HMAC-signed session cookies. Portal sign-in accepts only full-access (`*`) keys, or an OpenID Connect account linked to an active Administrator family member. Portal single sign-on uses the authorization code flow with PKCE via Microsoft.AspNetCore.Authentication.OpenIdConnect 10.0.15; it was added because the standard handler covers state, nonce, PKCE, and ID token validation, which a hand-written flow would have to repeat.
+- **Family members:** Member-only (`member` scope) device keys issued through one-time QR pairing codes, plus optional OIDC bearer tokens via Microsoft.AspNetCore.Authentication.JwtBearer 10.0.15. Both resolve to a `FamilyMember` through an administrator-managed identity link, and reach only endpoints that use the `Member` policy.
 
 ## Development Tools
 

@@ -113,12 +113,39 @@ export interface MemberUsage {
 }
 
 export interface OidcSettings {
+  /** App sign-in: the apps may send bearer tokens from the shared public client. */
   enabled: boolean
+  portalEnabled: boolean
   authority?: string | null
-  audience?: string | null
+  metadataAddress?: string | null
   requireHttpsMetadata: boolean
+  audience?: string | null
+  appClientId?: string | null
+  appScopes?: string | null
+  defaultAppScopes: string
+  portalClientId?: string | null
+  /** The secret itself is never returned. */
+  hasPortalClientSecret: boolean
   active: boolean
+  portalActive: boolean
   restartRequired: boolean
+  portalRedirectUris: string[]
+  appRedirectUris: { platform: string; uri: string }[]
+}
+
+export interface OidcSettingsUpdate {
+  enabled: boolean
+  portalEnabled: boolean
+  authority?: string
+  metadataAddress?: string
+  requireHttpsMetadata: boolean
+  audience?: string
+  appClientId?: string
+  appScopes?: string
+  portalClientId?: string
+  /** Omit to keep the saved secret. */
+  portalClientSecret?: string
+  clearPortalClientSecret?: boolean
 }
 
 async function request<T>(path: string, fallback: string, init?: RequestInit): Promise<T> {
@@ -188,10 +215,10 @@ export const getUsage = (id: string, signal?: AbortSignal) =>
   request<MemberUsage>(`${member(id)}/usage?limit=25`, 'Could not load usage.', { signal })
 
 export const getOidcSettings = (signal?: AbortSignal) =>
-  request<OidcSettings>('/settings/oidc', 'Could not load app sign-in settings.', { signal })
+  request<OidcSettings>('/settings/oidc', 'Could not load single sign-on settings.', { signal })
 
-export const saveOidcSettings = (body: { enabled: boolean; authority?: string; audience?: string; requireHttpsMetadata: boolean }) =>
-  request<OidcSettings>('/settings/oidc', 'Could not save app sign-in settings.', json('PUT', body))
+export const saveOidcSettings = (body: OidcSettingsUpdate) =>
+  request<OidcSettings>('/settings/oidc', 'Could not save single sign-on settings.', json('PUT', body))
 
 export const ROLE_LABELS: Record<FamilyRole, string> = {
   Administrator: 'Administrator',

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 import QRCode from 'qrcode'
 import { Check, Copy, KeyRound, Link2, Loader2, Mic, QrCode, ShieldCheck, Trash2, X } from 'lucide-react'
 import Field from '../Field'
@@ -195,7 +196,10 @@ export default function MemberDevices({ member }: { member: FamilyMember }) {
       <div className={section}>
         <h3 className={sectionTitle}>Link a single sign-on account</h3>
         <p className={sectionHint}>
-          Used when app sign-in is set up on the App sign-in tab. Enter the token's issuer and the account's subject (<code className="font-mono text-xs text-cloud">sub</code>) claim.
+          Lets this account sign in once{' '}
+          <Link to="/configuration?tab=sso" className="text-amber underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber/60">single sign-on</Link>
+          {' '}is set up. Administrators can also use it to sign in to this portal.
+          Enter the token's issuer and the account's subject (<code className="font-mono text-xs text-cloud">sub</code>) claim. An administrator who tries to sign in before linking sees both values on the sign-in page.
         </p>
         <div className="grid gap-3 sm:grid-cols-3">
           <Field label="Issuer">

@@ -48,7 +48,8 @@ public sealed class RedisSnapshotPublicationTests
         var service = context.CreateService(new SampleHomeAssistant());
         await service.InitializeAsync();
         context.ResetWrites();
-        var failure = new RedisConnectionException(ConnectionFailureType.UnableToConnect, "test write failure");
+        var failure = new RedisConnectionException(
+            ConnectionFailureType.UnableToConnect, CommandFlags.None, "test write failure", null, CommandStatus.Unknown);
         context.WriteFailure = failure;
 
         var actual = await Assert.ThrowsAsync<RedisConnectionException>(() => MutateAsync(service, mutation));

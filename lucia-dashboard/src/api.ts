@@ -240,6 +240,8 @@ export interface AuthStatus {
   authenticated: boolean;
   setupComplete: boolean;
   hasKeys: boolean;
+  /** Portal sign-in with the identity provider is active. */
+  portalSso?: boolean;
 }
 
 export interface LoginResponse {

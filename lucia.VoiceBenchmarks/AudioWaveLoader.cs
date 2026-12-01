@@ -41,7 +41,7 @@ public static class AudioWaveLoader
         var buffer = new float[4096];
         var samples = new List<float>();
         int read;
-        while ((read = sampleProvider.Read(buffer, 0, buffer.Length)) > 0)
+        while ((read = sampleProvider.Read(buffer.AsSpan())) > 0)
         {
             for (var index = 0; index < read; index++)
             {

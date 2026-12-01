@@ -148,6 +148,8 @@ environment:
   - HOMEASSISTANT__ACCESSTOKEN=eyJ...
 ```
 
+Environment variables override values saved in the dashboard. Remove a variable before changing that setting in the UI.
+
 ### LLM Providers
 
 #### OpenAI (Recommended)

@@ -80,12 +80,14 @@ if (usePostgres)
 }
 else if (useSqlite)
 {
-    // SQLite configuration provider (highest-priority source, overrides appsettings)
+    // SQLite configuration provider overrides appsettings.
     var sqliteFactory = new SqliteConnectionFactory(
         SqliteDbNames.GetConfigPath(dataProviderOptions.SqlitePath));
     builder.Services.AddSingleton(sqliteFactory);
     builder.Configuration.AddSqliteConfiguration(sqliteFactory);
 }
+
+builder.Configuration.AddDeploymentConfigurationOverrides(args);
 
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -411,6 +413,7 @@ else
     app.UseDeveloperExceptionPage();
 }
 app.MapAuthApi();
+app.MapOidcAuthApi();
 app.MapPairingApi(isInstalledAppliance);
 app.MapFamilyApi(isInstalledAppliance);
 app.MapOidcSettingsApi(isInstalledAppliance);

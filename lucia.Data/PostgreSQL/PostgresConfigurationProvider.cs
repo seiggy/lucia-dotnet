@@ -60,6 +60,9 @@ public sealed class PostgresConfigurationProvider : ConfigurationProvider, IDisp
                 data[key] = value;
             }
 
+            // Npgsql requires closing the reader before reusing this connection.
+            reader.Close();
+
             Data = data;
 
             // Track row count as a simple change-detection proxy

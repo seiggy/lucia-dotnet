@@ -67,14 +67,49 @@ A device key has the `member` scope. It works only on member endpoints, and only
 
 ### OpenID Connect
 
-When the administrator enables single sign-on (**Family → App sign-in**), the app can sign in with the configured provider and send the access token:
+When the administrator turns on app sign-in (**Configuration → Single sign-on**), the app can sign in with the configured provider and send the access token:
 
 ```http
 Authorization: Bearer <access token>
 ```
 
+The apps share one public client. Use the authorization code flow with PKCE and no client secret.
+
+#### `GET /api/auth/oidc/app`
+
+No authentication. Read this before sign-in to find the provider and client.
+
+```json
+{
+  "authority": "https://login.microsoftonline.com/<tenant>/v2.0",
+  "metadataAddress": null,
+  "clientId": "<app client ID>",
+  "audience": "api://lucia",
+  "scopes": "openid profile offline_access api://lucia/access"
+}
+```
+
+| Field | Notes |
+| --- | --- |
+| `authority` | The issuer. Its discovery document is at `<authority>/.well-known/openid-configuration`. |
+| `metadataAddress` | When set, use this discovery document URL instead. |
+| `clientId` | The shared public client. |
+| `audience` | The `aud` claim Lucia expects in the access token. |
+| `scopes` | Request exactly these, space-separated. |
+
+A 404 means app sign-in isn't set up. Fall back to pairing.
+
+The portal asks the administrator to register these redirect URIs. They are planned values until the apps ship, so keep them in step with the list in `lucia.AgentHost/Auth/OidcAppRedirectUris.cs`.
+
+| Platform | Redirect URI |
+| --- | --- |
+| iOS and Android | `lucia://oauth/callback` |
+| Windows, macOS, and Linux | `http://127.0.0.1/oauth/callback`, on any port ([RFC 8252](https://www.rfc-editor.org/rfc/rfc8252#section-7.3) loopback) |
+
+#### Token rules
+
 - The token's audience (`aud`) must match the configured audience.
-- Lucia accepts the token only if the administrator linked that account to a member, using the token's issuer (`iss`) and subject (`sub`). The link is made under the member's **Devices & sign-in** tab.
+- Lucia accepts the token only if the administrator linked that account to a member, using the token's issuer (`iss`) and subject (`sub`). The link is made under the member's **Devices & sign-in** tab. Some providers, Microsoft Entra ID among them, issue a different `sub` for each client, so the app's account may need its own link.
 - Lucia ignores any roles or `lucia:*` claims in the token. Permissions always come from the member's settings.
 - Configuration changes take effect after Lucia restarts. The desktop app can fall back to a device key when single sign-on isn't configured.
 

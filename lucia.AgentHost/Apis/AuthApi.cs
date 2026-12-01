@@ -57,14 +57,7 @@ public static class AuthApi
                 AuthOptions.AdministratorScope,
                 StringComparer.Ordinal));
 
-        httpContext.Response.Cookies.Append(options.CookieName, cookieValue, new CookieOptions
-        {
-            HttpOnly = true,
-            SameSite = SameSiteMode.Strict,
-            Secure = httpContext.Request.IsHttps,
-            MaxAge = options.SessionLifetime,
-            Path = "/",
-        });
+        PortalSessionCookie.Append(httpContext, options, cookieValue);
 
         return Results.Ok(new
         {
@@ -90,6 +83,7 @@ public static class AuthApi
     private static async Task<IResult> GetStatus(
         IApiKeyService apiKeyService,
         IConfigStoreWriter configStore,
+        OidcAuthOptions oidcOptions,
         HttpContext httpContext)
     {
         var ct = httpContext.RequestAborted;
@@ -104,6 +98,7 @@ public static class AuthApi
             authenticated,
             setupComplete,
             hasKeys = hasAnyKeys,
+            portalSso = oidcOptions.IsPortalConfigured,
         });
     }
 

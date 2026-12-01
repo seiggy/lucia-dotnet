@@ -13,7 +13,8 @@ public sealed class RedisVisibilityConfigStoreTests
         A.CallTo(database)
             .Where(call => call.Method.Name == "StringGetAsync" || call.Method.Name == "StringSetAsync")
             .WithNonVoidReturnType()
-            .Throws(new RedisConnectionException(ConnectionFailureType.UnableToConnect, "redis is down"));
+            .Throws(new RedisConnectionException(
+                ConnectionFailureType.UnableToConnect, CommandFlags.None, "redis is down", null, CommandStatus.Unknown));
         var redis = A.Fake<IConnectionMultiplexer>();
         A.CallTo(() => redis.GetDatabase(A<int>._, A<object>._)).Returns(database);
         return new RedisVisibilityConfigStore(redis);

@@ -14,7 +14,11 @@
     <Project Path="lucia.ServiceDefaults/lucia.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/Dashboard/">
-    <Project Path="lucia-dashboard/lucia-dashboard.esproj" />
+    <Project Path="lucia-dashboard/lucia-dashboard.esproj">
+      <Platform Project="AnyCPU" />
+      <Build />
+      <Deploy />
+    </Project>
   </Folder>
   <Folder Name="/Data/">
     <Project Path="lucia.Data/lucia.Data.csproj" />
@@ -34,9 +38,9 @@
     <File Path="NuGet.Config" />
   </Folder>
   <Folder Name="/Tests/">
-    <Project Path="lucia.Tests/lucia.Tests.csproj" />
-    <Project Path="lucia.EvalHarness/lucia.EvalHarness.csproj" />
     <Project Path="lucia.EvalHarness.Tests/lucia.EvalHarness.Tests.csproj" />
+    <Project Path="lucia.EvalHarness/lucia.EvalHarness.csproj" />
+    <Project Path="lucia.Tests/lucia.Tests.csproj" />
   </Folder>
   <Folder Name="/Voice/">
     <Project Path="lucia.Wyoming/lucia.Wyoming.csproj" />

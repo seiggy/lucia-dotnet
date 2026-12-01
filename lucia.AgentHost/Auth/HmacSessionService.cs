@@ -148,18 +148,33 @@ public sealed partial class HmacSessionService : ISessionService, IAsyncInitiali
     public string CreateSession(
         string keyId,
         string keyName,
-        bool isAdministrator = false)
-    {
-        var signingKey = GetOrCreateSigningKey();
-
-        var payload = new SessionPayload
+        bool isAdministrator = false) =>
+        Sign(new SessionPayload
         {
             KeyId = keyId,
             KeyName = keyName,
             IsAdministrator = isAdministrator,
-            IssuedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds(),
-            ExpiresAt = DateTimeOffset.UtcNow.Add(_options.SessionLifetime).ToUnixTimeSeconds(),
-        };
+        });
+
+    public string CreateMemberSession(
+        string memberId,
+        string displayName,
+        string issuer,
+        string subject) =>
+        Sign(new SessionPayload
+        {
+            KeyId = memberId,
+            KeyName = displayName,
+            IsAdministrator = true,
+            Issuer = issuer,
+            Subject = subject,
+        });
+
+    private string Sign(SessionPayload payload)
+    {
+        var signingKey = GetOrCreateSigningKey();
+        payload.IssuedAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        payload.ExpiresAt = DateTimeOffset.UtcNow.Add(_options.SessionLifetime).ToUnixTimeSeconds();
 
         var payloadJson = JsonSerializer.Serialize(payload);
         var payloadBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(payloadJson));
@@ -205,12 +220,18 @@ public sealed partial class HmacSessionService : ISessionService, IAsyncInitiali
                 return null;
             }
 
+            var isMemberSession = !string.IsNullOrEmpty(payload.Issuer) && !string.IsNullOrEmpty(payload.Subject);
             List<Claim> claims =
             [
                 new Claim(ClaimTypes.NameIdentifier, payload.KeyId),
                 new Claim(ClaimTypes.Name, payload.KeyName),
-                new Claim("auth_method", "session"),
+                new Claim("auth_method", isMemberSession ? ISessionService.OidcAuthMethod : "session"),
             ];
+            if (isMemberSession)
+            {
+                claims.Add(new Claim(LuciaClaims.SessionIssuer, payload.Issuer!));
+                claims.Add(new Claim(LuciaClaims.SessionSubject, payload.Subject!));
+            }
             if (payload.IsAdministrator)
             {
                 claims.Add(new Claim(
@@ -317,6 +338,8 @@ public sealed partial class HmacSessionService : ISessionService, IAsyncInitiali
         public string KeyId { get; set; } = default!;
         public string KeyName { get; set; } = default!;
         public bool IsAdministrator { get; set; }
+        public string? Issuer { get; set; }
+        public string? Subject { get; set; }
         public long IssuedAt { get; set; }
         public long ExpiresAt { get; set; }
     }

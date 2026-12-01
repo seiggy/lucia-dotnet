@@ -1,6 +1,7 @@
-import { defineConfig } from 'vite'
+import { defineConfig, lazyPlugins } from 'vite-plus'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import cloudflare from '@cloudflare/oxlint-config/vite-plus'
 
 // Aspire injects service URLs as env vars (e.g., services__lucia-agenthost__https__0)
 const apiTarget =
@@ -12,10 +13,16 @@ const proxyOpts = { target: apiTarget, changeOrigin: true, secure: false } as co
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [
+  fmt: {},
+  lint: {
+    extends: [cloudflare],
+    env: cloudflare.env,
+    ignorePatterns: cloudflare.ignorePatterns
+  },
+  plugins: lazyPlugins(() => [
     react(),
     tailwindcss(),
-  ],
+  ]),
   server: {
     host: true, // listen on 0.0.0.0
     proxy: {

@@ -22,10 +22,10 @@ Environment variable equivalents are `ModelTelemetry__IncludeModelContent` and
 `PersonalityPrompt__MaxOutputTokens`.
 
 The setting has its own `ModelTelemetry` section rather than living under
-`Observability`. `ConfigSeeder` copies whole sections into the config store, and
-the config store overrides environment variables. Seeding `Observability` would
-freeze `Observability:Mode` and the OTLP settings that AppHost and the appliance
-manager set through the environment.
+`Observability`. `ConfigSeeder` copies whole sections into the config store.
+Environment variables and command-line arguments override stored values, but
+seeding `Observability` would still copy deployment-owned `Observability:Mode`
+and OTLP settings into a store that dashboard users can edit.
 
 ## What the setting controls
 
@@ -67,7 +67,7 @@ won't flip existing installs either.
 
 Headless installs that skip the wizard get the same seeded default. Set
 `ModelTelemetry__IncludeModelContent=false` before first start to seed `false`
-instead.
+instead. While the variable is set, it overrides the stored value.
 
 After setup, change the value in the ModelTelemetry section of the Configuration
 page, then restart Lucia.

@@ -57,12 +57,12 @@ src/
 │   ├── AgentDefinitionsPage.tsx  # Create/edit agent definitions
 │   ├── AgentsPage.tsx            # Agent registry & test chat
 │   ├── AlarmsPage.tsx            # Alarm clock management
-│   ├── ConfigurationPage.tsx     # System configuration editor
+│   ├── ConfigurationPage.tsx     # System configuration editor and single sign-on
 │   ├── EntityLocationPage.tsx    # Entity-to-area mapping
 │   ├── ExportPage.tsx            # JSONL dataset export for fine-tuning
 │   ├── FamilyPage.tsx            # Family members, permissions, model controls, device pairing
 │   ├── ListsPage.tsx             # List management
-│   ├── LoginPage.tsx             # API key login
+│   ├── LoginPage.tsx             # API key and single sign-on login
 │   ├── MatcherDebugPage.tsx      # Entity matcher diagnostics
 │   ├── McpServersPage.tsx        # MCP tool server management
 │   ├── ModelProvidersPage.tsx    # LLM provider configuration
@@ -102,8 +102,33 @@ Proxied route prefixes: `/api`, `/agents`, `/a2a`, `/agent` (POST only).
 The dashboard uses API key authentication with HMAC-signed sessions:
 
 1. **First run** — The setup wizard at `/setup` generates a dashboard API key.
-2. **Login** — Users authenticate at `/login` with their API key.
+2. **Login** — Users authenticate at `/login` with their API key, or with single sign-on when it's turned on.
 3. **Route guards** — `AuthContext` redirects unauthenticated users to login and users who haven't completed setup to the wizard.
+
+### Single sign-on
+
+**Configuration → Single sign-on** connects Lucia to an OpenID Connect provider
+such as Microsoft Entra ID, Google, Authentik, or Keycloak. One provider serves
+two separate switches.
+
+- **Portal sign-in** adds a "Sign in with single sign-on" button to the login
+  page. Register Lucia with the provider as a web application, add the redirect
+  URI the page lists (`<your Lucia address>/api/auth/oidc/callback`), then enter
+  the client ID and, if the provider requires one, the client secret. Lucia
+  never sends the secret back to the browser.
+- **App sign-in** lets family members sign in to the Lucia apps. Register one
+  public client with no secret for every platform. The page lists the redirect
+  URIs the apps are expected to use. They are marked as planned because the
+  apps haven't shipped.
+
+Only an account linked to an active Administrator family member can sign in to
+the portal. Link it under **Family**, on the member's **Devices & sign-in** tab.
+If someone signs in before their account is linked, the login page shows the
+issuer and subject to link. Lucia rechecks the link on every request, so
+unlinking, pausing, or demoting the member ends their portal session.
+
+Lucia builds the sign-in handlers at startup, so saved changes take effect
+after a restart.
 
 ## Custom agent tools
 
@@ -183,8 +208,8 @@ web dashboard stays an administration portal; family members use their own apps.
   remove any of them. Removing a device key stops that device immediately.
 - **Usage:** today's and this month's estimated spending against the limits,
   with the latest model calls.
-- **App sign-in:** OpenID Connect settings for the family apps. Saved changes
-  take effect after Lucia restarts.
+
+Single sign-on settings live under **Configuration → Single sign-on**.
 
 Guardians approve requests from the apps, not from this portal. The API the
 apps use is described in the [family member app API](../docs/member-app-api.md).

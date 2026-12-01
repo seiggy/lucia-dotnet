@@ -5,6 +5,8 @@ import { fetchAuthStatus, login as apiLogin, logout as apiLogout } from '../api'
 interface AuthContextValue {
   authenticated: boolean
   setupComplete: boolean
+  /** Portal sign-in with the identity provider is available. */
+  portalSso: boolean
   loading: boolean
   /** True when the auth status could not be read (server down, timed out, or an error response). */
   statusError: boolean
@@ -18,6 +20,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [authenticated, setAuthenticated] = useState(false)
   const [setupComplete, setSetupComplete] = useState(true)
+  const [portalSso, setPortalSso] = useState(false)
   const [loading, setLoading] = useState(true)
   const [statusError, setStatusError] = useState(false)
 
@@ -26,6 +29,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const status = await fetchAuthStatus()
       setAuthenticated(status.authenticated)
       setSetupComplete(status.setupComplete)
+      setPortalSso(status.portalSso ?? false)
       setStatusError(false)
     } catch {
       // A failed read says nothing about setup state; sending an existing install to the
@@ -54,13 +58,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   return (
-    <AuthContext.Provider value={{ authenticated, setupComplete, loading, statusError, login, logout, refresh }}>
+    <AuthContext.Provider value={{ authenticated, setupComplete, portalSso, loading, statusError, login, logout, refresh }}>
       {children}
     </AuthContext.Provider>
   )
 }
 
-// eslint-disable-next-line react-refresh/only-export-components
+// oxlint-disable-next-line react-refresh/only-export-components
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used within AuthProvider')

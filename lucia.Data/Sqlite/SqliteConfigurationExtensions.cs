@@ -4,7 +4,7 @@ namespace lucia.Data.Sqlite;
 
 /// <summary>
 /// Extensions to add SQLite-backed configuration for application-specific settings.
-/// SQLite config has highest priority so admin UI changes override appsettings.json.
+/// Add SQLite config after appsettings.json so admin UI changes override it.
 /// </summary>
 public static class SqliteConfigurationExtensions
 {

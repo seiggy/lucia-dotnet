@@ -9,12 +9,10 @@ import MemberPermissions from '../components/family/MemberPermissions'
 import MemberModelSafety from '../components/family/MemberModelSafety'
 import MemberDevices from '../components/family/MemberDevices'
 import MemberUsagePanel from '../components/family/MemberUsagePanel'
-import OidcSettingsPanel from '../components/family/OidcSettingsPanel'
 import { secondaryButton } from '../components/family/familyStyles'
 import { listMembers, ROLE_LABELS } from '../family-api'
 import type { FamilyMember } from '../family-api'
 
-type View = 'members' | 'sign-in'
 type MemberTab = 'profile' | 'permissions' | 'model' | 'devices' | 'usage'
 
 const MEMBER_TABS = [
@@ -31,7 +29,6 @@ const NEW = 'new'
 export default function FamilyPage() {
   const queryClient = useQueryClient()
   const [parameters, setParameters] = useSearchParams()
-  const [view, setView] = useState<View>('members')
   const [tab, setTab] = useState<MemberTab>('profile')
   const membersQuery = useQuery({ queryKey: ['family-members'], queryFn: ({ signal }) => listMembers(signal) })
 
@@ -62,16 +59,8 @@ export default function FamilyPage() {
         </p>
       </header>
 
-      <Tabs label="Family settings" idPrefix="family" value={view} onChange={setView}
-        tabs={[{ id: 'members', label: 'Members' }, { id: 'sign-in', label: 'App sign-in' }]} />
-
-      {view === 'sign-in' ? (
-        <section {...tabPanelProps('family', 'sign-in')} className="focus-visible:outline-none">
-          <OidcSettingsPanel />
-        </section>
-      ) : (
-        <section {...tabPanelProps('family', 'members')} className="grid gap-6 focus-visible:outline-none lg:grid-cols-[16rem_minmax(0,1fr)]">
-          <nav aria-label="Family members" className="space-y-3">
+      <div className="grid gap-6 lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <nav aria-label="Family members" className="space-y-3">
             <button type="button" className={`${secondaryButton} w-full`} onClick={() => setParameters({ member: NEW })}>
               <UserPlus className="h-4 w-4" aria-hidden="true" /> Add member
             </button>
@@ -153,10 +142,9 @@ export default function FamilyPage() {
                   {tab === 'usage' && <MemberUsagePanel key={selected.id} member={selected} />}
                 </div>
               </div>
-            )}
-          </div>
-        </section>
-      )}
-    </div>
-  )
-}
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            }

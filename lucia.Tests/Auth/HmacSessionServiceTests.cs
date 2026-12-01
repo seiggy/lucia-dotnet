@@ -96,6 +96,33 @@ public class HmacSessionServiceTests : IAsyncLifetime
     }
 
     [Fact]
+    public void MemberSession_RoundTripsLinkedIdentityAsAdministrator()
+    {
+        var cookie = _service.CreateMemberSession("owner", "Ada", "https://id.example", "sub-1");
+
+        var claims = _service.ValidateSession(cookie)?.ToList();
+
+        Assert.NotNull(claims);
+        Assert.Contains(claims, c => c.Type == ClaimTypes.NameIdentifier && c.Value == "owner");
+        Assert.Contains(claims, c => c.Type == ClaimTypes.Name && c.Value == "Ada");
+        Assert.Contains(claims, c => c.Type == "auth_method" && c.Value == ISessionService.OidcAuthMethod);
+        Assert.Contains(claims, c => c.Type == LuciaClaims.SessionIssuer && c.Value == "https://id.example");
+        Assert.Contains(claims, c => c.Type == LuciaClaims.SessionSubject && c.Value == "sub-1");
+        Assert.Contains(claims, c => c.Type == ClaimTypes.Role && c.Value == AuthOptions.AdministratorRole);
+    }
+
+    [Fact]
+    public void KeySession_HasNoLinkedIdentityClaims()
+    {
+        var cookie = _service.CreateSession("key-1", "Dashboard", isAdministrator: true);
+
+        var claims = _service.ValidateSession(cookie)!.ToList();
+
+        Assert.Contains(claims, c => c.Type == "auth_method" && c.Value == "session");
+        Assert.DoesNotContain(claims, c => c.Type == LuciaClaims.SessionIssuer || c.Type == LuciaClaims.SessionSubject);
+    }
+
+    [Fact]
     public void ValidateSession_ReturnsNullForTamperedCookie()
     {
         var cookie = _service.CreateSession("key-1", "Test Key");

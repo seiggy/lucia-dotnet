@@ -118,7 +118,25 @@ public sealed class ApiKeyAuthenticationHandler : AuthenticationHandler<Authenti
         var claimList = claims.ToList();
         // Portal login accepts only full-access keys, so a valid session carries full access.
         claimList.Add(new Claim(LuciaClaims.Scope, ApiKeyScopes.Full));
-        if (claimList.Any(claim =>
+        if (claimList.Any(claim => claim.Type == "auth_method" && claim.Value == ISessionService.OidcAuthMethod))
+        {
+            // A single sign-on session lasts only while the account is still linked to the same
+            // active administrator, so unlinking, pausing, or demoting the member ends it.
+            var member = await _memberResolver
+                .ResolveAsync(
+                    MemberIdentityKind.Oidc,
+                    claimList.FirstOrDefault(claim => claim.Type == LuciaClaims.SessionIssuer)?.Value ?? string.Empty,
+                    claimList.FirstOrDefault(claim => claim.Type == LuciaClaims.SessionSubject)?.Value ?? string.Empty,
+                    Context.RequestAborted)
+                .ConfigureAwait(false);
+            var memberId = claimList.FirstOrDefault(claim => claim.Type == ClaimTypes.NameIdentifier)?.Value;
+            if (member is null || member.Id != memberId || member.Role != FamilyRole.Administrator)
+            {
+                return AuthenticateResult.Fail("Single sign-on account is no longer linked to an active administrator.");
+            }
+            MemberPrincipalResolver.AddMemberClaims(claimList, member);
+        }
+        else if (claimList.Any(claim =>
                 claim.Type == ClaimTypes.Role
                 && claim.Value == AuthOptions.AdministratorRole))
         {

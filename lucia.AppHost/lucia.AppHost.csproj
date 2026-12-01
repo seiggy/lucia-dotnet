@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+<Project Sdk="Aspire.AppHost.Sdk/17.0.0">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <PreviewFeatures>enable</PreviewFeatures>
@@ -6,10 +6,12 @@
     <!-- ASPIRECERTIFICATES001: suppress experimental warning for WithoutHttpsCertificate()
          used to opt Redis out of auto-TLS so the built-in redis_check health check can connect. -->
     <NoWarn>$(NoWarn);ASPIRECERTIFICATES001</NoWarn>
+	<AspireUseCliBundle>true</AspireUseCliBundle>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="Aspire.Hosting.Azure.AIFoundry" />
     <PackageReference Include="Aspire.Hosting.Azure.CognitiveServices" />
+    <PackageReference Include="Aspire.Hosting.Dotnet" />
     <PackageReference Include="Aspire.Hosting.OpenAI" />
     <PackageReference Include="Aspire.Hosting.JavaScript" />
     <PackageReference Include="Aspire.Hosting.PostgreSQL" />

@@ -65,7 +65,7 @@ if (usePostgres)
 var internalToken = builder.AddParameter("internal-api-token",
     new GenerateParameterDefault { MinLength = 32, Special = false }, secret: true, persist: true);
 
-var registryApi = builder.AddProject<Projects.lucia_AgentHost>("lucia-agenthost")
+var registryApi = builder.AddDotnetProject("lucia-agenthost", "../lucia.AgentHost/lucia.AgentHost.csproj")
     .WithEnvironment("Deployment__Mode", "standalone")
     .WithEnvironment("InternalAuth__Token", internalToken)
     // IDEs inject hot-reload hooks (DOTNET_STARTUP_HOOKS, DOTNET_MODIFIABLE_ASSEMBLIES)

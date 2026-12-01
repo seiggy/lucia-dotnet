@@ -4,7 +4,7 @@ namespace lucia.Data.PostgreSQL;
 
 /// <summary>
 /// Extensions to add PostgreSQL-backed configuration for application-specific settings.
-/// PostgreSQL config has highest priority so admin UI changes override appsettings.json.
+/// Add PostgreSQL config after appsettings.json so admin UI changes override it.
 /// </summary>
 public static class PostgresConfigurationExtensions
 {

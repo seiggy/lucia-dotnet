@@ -44,7 +44,8 @@ public sealed class RedisLocationSnapshotStoreTests
     public async Task SaveAsync_RedisFailure_PropagatesToCaller(string stage)
     {
         var context = new RedisSnapshotTestContext { AutoAcknowledge = true };
-        var failure = new RedisConnectionException(ConnectionFailureType.UnableToConnect, "test write failure");
+        var failure = new RedisConnectionException(
+            ConnectionFailureType.UnableToConnect, CommandFlags.None, "test write failure", null, CommandStatus.Unknown);
         switch (stage)
         {
             case "enqueue":

@@ -72,6 +72,48 @@ public sealed class ApiKeyAuthenticationHandlerTests
     }
 
     [Fact]
+    public async Task OidcSession_LinkedAdministrator_SucceedsWithFullAccessAndMemberClaims()
+    {
+        var keys = A.Fake<IApiKeyService>();
+        var members = OidcMembersWith(new FamilyMember { Id = "owner", DisplayName = "Ada", Role = FamilyRole.Administrator });
+
+        var result = await AuthenticateSessionAsync(keys, CreateOidcSessionClaims(), members);
+
+        Assert.True(result.Succeeded);
+        Assert.True(result.Principal!.IsInRole(AuthOptions.AdministratorRole));
+        Assert.True(result.Principal.HasClaim(LuciaClaims.Scope, ApiKeyScopes.Full));
+        Assert.Equal("owner", result.Principal.FindFirstValue(LuciaClaims.MemberId));
+        A.CallTo(() => keys.GetKeyAsync(A<string>._, A<CancellationToken>._)).MustNotHaveHappened();
+    }
+
+    [Theory]
+    [InlineData("demoted")]
+    [InlineData("unlinked")]
+    [InlineData("relinked")]
+    [InlineData("inactive")]
+    public async Task OidcSession_WithoutTheSameActiveAdministrator_Fails(string setup)
+    {
+        var member = new FamilyMember { Id = "owner", DisplayName = "Ada", Role = FamilyRole.Administrator };
+        switch (setup)
+        {
+            case "demoted":
+                member.Role = FamilyRole.Adult;
+                break;
+            case "relinked":
+                member = new FamilyMember { Id = "someone-else", DisplayName = "Bo", Role = FamilyRole.Administrator };
+                break;
+            case "inactive":
+                member.IsActive = false;
+                break;
+        }
+        var members = setup == "unlinked" ? NoMembers() : OidcMembersWith(member);
+
+        var result = await AuthenticateSessionAsync(A.Fake<IApiKeyService>(), CreateOidcSessionClaims(), members);
+
+        Assert.False(result.Succeeded);
+    }
+
+    [Fact]
     public async Task MemberKey_LinkedToActiveMember_AddsMemberClaimsWithoutFullAccess()
     {
         var members = MembersWith(new FamilyMember { Id = "kid", DisplayName = "Kid", Role = FamilyRole.Child });
@@ -138,6 +180,26 @@ public sealed class ApiKeyAuthenticationHandlerTests
         return members;
     }
 
+    private static IFamilyMemberStore OidcMembersWith(FamilyMember member)
+    {
+        var members = A.Fake<IFamilyMemberStore>();
+        A.CallTo(() => members.FindByIdentityAsync(A<MemberIdentityKind>._, A<string>._, A<string>._, A<CancellationToken>._))
+            .Returns((FamilyMember?)null);
+        A.CallTo(() => members.FindByIdentityAsync(MemberIdentityKind.Oidc, "https://id.example", "sub-1", A<CancellationToken>._))
+            .Returns(member);
+        return members;
+    }
+
+    private static Claim[] CreateOidcSessionClaims() =>
+    [
+        new Claim(ClaimTypes.NameIdentifier, "owner"),
+        new Claim(ClaimTypes.Name, "Ada"),
+        new Claim("auth_method", ISessionService.OidcAuthMethod),
+        new Claim(LuciaClaims.SessionIssuer, "https://id.example"),
+        new Claim(LuciaClaims.SessionSubject, "sub-1"),
+        new Claim(ClaimTypes.Role, AuthOptions.AdministratorRole),
+    ];
+
     private static IFamilyMemberStore MembersWith(FamilyMember member)
     {
         var members = A.Fake<IFamilyMemberStore>();
@@ -167,7 +229,8 @@ public sealed class ApiKeyAuthenticationHandlerTests
 
     private static async Task<AuthenticateResult> AuthenticateSessionAsync(
         IApiKeyService keys,
-        IEnumerable<Claim> claims)
+        IEnumerable<Claim> claims,
+        IFamilyMemberStore? members = null)
     {
         var sessions = A.Fake<ISessionService>();
         A.CallTo(() => sessions.ValidateSession("signed-session"))
@@ -175,7 +238,7 @@ public sealed class ApiKeyAuthenticationHandlerTests
         var context = new DefaultHttpContext();
         context.Request.Headers.Cookie =
             $"{new AuthOptions().CookieName}=signed-session";
-        return await AuthenticateAsync(keys, sessions, NoMembers(), context);
+        return await AuthenticateAsync(keys, sessions, members ?? NoMembers(), context);
     }
 
     private static async Task<AuthenticateResult> AuthenticateAsync(
