@@ -7,6 +7,8 @@ using lucia.AgentHost.Auth;
 using lucia.Agents.Abstractions;
 using lucia.Agents.Auth;
 using lucia.Agents.Family;
+using lucia.Agents.Services;
+using lucia.Data.InMemory;
 using lucia.Data.Sqlite;
 using lucia.Tests.Data.Providers;
 using Microsoft.AspNetCore.Builder;
@@ -45,6 +47,8 @@ public sealed class FamilyHttpFlowTests : IAsyncLifetime
         builder.Services.AddSingleton(A.Fake<IModelProviderRepository>());
         builder.Services.AddSingleton(A.Fake<IConfigStoreWriter>());
         builder.Services.AddSingleton(A.Fake<ISessionService>());
+        builder.Services.AddSingleton<IMemoryStore, InMemoryMemoryStore>();
+        builder.Services.AddSingleton<ChatHistoryProvider>();
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.Configure<AuthOptions>(_ => { });
         builder.Services.AddLuciaFamilyAccess(new OidcAuthOptions());
@@ -133,6 +137,50 @@ public sealed class FamilyHttpFlowTests : IAsyncLifetime
 
         var requests = await child.GetFromJsonAsync<JsonElement>("/api/me/requests");
         Assert.Equal("Approved", Assert.Single(requests.EnumerateArray()).GetProperty("status").GetString());
+    }
+
+    [Fact]
+    public async Task Members_SeeOnlyTheirOwnSessionsAndKnowledge()
+    {
+        using var admin = Client(_adminKey);
+        var alexId = await CreateMemberAsync(admin, "Alex", FamilyRole.Adult);
+        var samId = await CreateMemberAsync(admin, "Sam", FamilyRole.Child, alexId);
+        using var sam = Client(await PairAsync(admin, samId, "Sam's iPad"));
+        using var alex = Client(await PairAsync(admin, alexId, "Alex's phone"));
+
+        var history = _app.Services.GetRequiredService<ChatHistoryProvider>();
+        await history.AppendTurnAsync($"member:{samId}", "Turn on the lights", "Done.", "c1");
+        await history.AppendTurnAsync($"member:{samId}", "Dim them", "Dimmed.", "c1");
+        await history.AppendTurnAsync($"member:{samId}", "Tell me a joke", "Why did the lamp...", "c2");
+        await history.AppendTurnAsync($"member:{alexId}", "Private question", "Private answer.", "c1");
+
+        var sessions = (await sam.GetFromJsonAsync<JsonElement>("/api/me/sessions")).EnumerateArray().ToList();
+        Assert.Equal(["c2", "c1"], sessions.Select(s => s.GetProperty("conversationId").GetString()));
+        Assert.Equal("Turn on the lights", sessions[1].GetProperty("title").GetString());
+        Assert.Equal(2, sessions[1].GetProperty("turnCount").GetInt32());
+
+        var turns = (await sam.GetFromJsonAsync<JsonElement>("/api/me/sessions/c1")).EnumerateArray().ToList();
+        Assert.Equal(["Turn on the lights", "Dim them"], turns.Select(t => t.GetProperty("userMessage").GetString()));
+        Assert.Equal("Dimmed.", turns[1].GetProperty("assistantResponse").GetString());
+        var alexTurn = Assert.Single((await alex.GetFromJsonAsync<JsonElement>("/api/me/sessions/c1")).EnumerateArray());
+        Assert.Equal("Private question", alexTurn.GetProperty("userMessage").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await sam.GetAsync("/api/me/sessions/missing")).StatusCode);
+
+        var members = _app.Services.GetRequiredService<IFamilyMemberStore>();
+        await members.LinkIdentityAsync(new MemberIdentityLink { MemberId = samId, Kind = MemberIdentityKind.SpeakerProfile, Subject = "profile-sam" });
+        await members.LinkIdentityAsync(new MemberIdentityLink { MemberId = alexId, Kind = MemberIdentityKind.SpeakerProfile, Subject = "profile-alex" });
+        var memory = _app.Services.GetRequiredService<IMemoryStore>();
+        await memory.StoreAsync("profile-sam", "favorite_drink", "hot chocolate");
+        await memory.StoreAsync("profile-alex", "gate_code", "1234");
+        await history.AppendTurnAsync("profile-sam", "Voice turn", "Voice reply.");
+
+        var knowledge = Assert.Single((await sam.GetFromJsonAsync<JsonElement>("/api/me/knowledge")).EnumerateArray());
+        Assert.Equal("profile-sam", knowledge.GetProperty("profileId").GetString());
+        Assert.Equal("hot chocolate", knowledge.GetProperty("value").GetString());
+        Assert.Equal(HttpStatusCode.NotFound, (await sam.DeleteAsync("/api/me/knowledge/profile-alex/gate_code")).StatusCode);
+        Assert.Equal("1234", await memory.RetrieveAsync("profile-alex", "gate_code"));
+        Assert.Equal(HttpStatusCode.NoContent, (await sam.DeleteAsync("/api/me/knowledge/profile-sam/favorite_drink")).StatusCode);
+        Assert.Empty((await sam.GetFromJsonAsync<JsonElement>("/api/me/knowledge")).EnumerateArray());
     }
 
     [Fact]

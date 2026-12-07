@@ -4,6 +4,8 @@ using System.Text.RegularExpressions;
 using lucia.AgentHost.Auth;
 using lucia.AgentHost.Conversation;
 using lucia.AgentHost.Conversation.Models;
+using lucia.AgentHost.DeviceTools;
+using lucia.Agents.Harness;
 using lucia.Agents.Auth;
 using lucia.Agents.Orchestration;
 using lucia.Wyoming.CommandRouting;
@@ -15,7 +17,7 @@ namespace lucia.AgentHost.Apis;
 /// <summary>
 /// Maps the /api/conversation endpoint for Home Assistant's fast-path conversation pipeline.
 /// </summary>
-public static class ConversationApi
+public static partial class ConversationApi
 {
     private static readonly JsonSerializerOptions SSseJsonOptions = new()
     {
@@ -40,8 +42,84 @@ public static class ConversationApi
                 HandleConversationAsync(httpContext, request, processor, serviceProvider, isMemberApp: true, ct))
             .RequireAuthorization(LuciaAuthorization.MemberPolicy)
             .WithTags("Family Member");
+        endpoints.MapPost("/api/me/conversation/runs/{runId}/results", PostDeviceResultAsync)
+            .RequireAuthorization(LuciaAuthorization.MemberPolicy)
+            .WithTags("Family Member");
+        endpoints.MapDelete("/api/me/conversation/runs/{runId}", (string runId, HttpContext httpContext, [FromServices] DeviceRunRegistry runs) =>
+            {
+                if (runs.Get(runId, MemberIdOf(httpContext)) is not { } handle)
+                {
+                    return Results.NotFound();
+                }
+                runs.Stop(handle);
+                return Results.NoContent();
+            })
+            .RequireAuthorization(LuciaAuthorization.MemberPolicy)
+            .WithTags("Family Member");
 
         return endpoints;
+    }
+
+    private const int MaxDeviceTools = 32;
+
+    [GeneratedRegex("^[A-Za-z][A-Za-z0-9_]{0,63}$")]
+    private static partial Regex DeviceToolName();
+
+    private static string MemberIdOf(HttpContext httpContext) => httpContext.User.FindFirst(LuciaClaims.MemberId)!.Value;
+
+    private static async Task PostDeviceResultAsync(
+        string runId,
+        [FromBody] DeviceToolResultRequest result,
+        HttpContext httpContext,
+        [FromServices] DeviceRunRegistry runs,
+        CancellationToken ct)
+    {
+        if (runs.Get(runId, MemberIdOf(httpContext)) is not { } handle)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+            await httpContext.Response.WriteAsJsonAsync(new { error = "That run has ended. Ask again." }, ct).ConfigureAwait(false);
+            return;
+        }
+        if (result.Status is not (DeviceToolResult.OkStatus or DeviceToolResult.ErrorStatus or DeviceToolResult.DeclinedStatus))
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await httpContext.Response.WriteAsJsonAsync(new { error = "Status must be ok, error, or declined." }, ct).ConfigureAwait(false);
+            return;
+        }
+        var output = result.Output.Length > 16_000 ? result.Output[..16_000] : result.Output;
+        if (!handle.Run.TryComplete(result.CallId, new DeviceToolResult(result.Status, output)))
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            await httpContext.Response.WriteAsJsonAsync(new { error = "That call isn't waiting for a result." }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        await WriteDeviceStepAsync(httpContext, runs, handle, ct).ConfigureAwait(false);
+    }
+
+    private static async Task WriteDeviceStepAsync(HttpContext httpContext, DeviceRunRegistry runs, DeviceRunHandle handle, CancellationToken ct)
+    {
+        var step = await runs.NextStepAsync(handle, ct).ConfigureAwait(false);
+        if (step.Call is { } call)
+        {
+            await httpContext.Response.WriteAsJsonAsync(new
+            {
+                type = "tool_call",
+                runId = handle.Run.Id,
+                toolCall = new { callId = call.CallId, name = call.Name, arguments = call.Arguments },
+            }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        var result = step.Result!;
+        await httpContext.Response.WriteAsJsonAsync(
+            result.Response ?? new ConversationResponse
+            {
+                Type = "error",
+                Text = "The assistant isn't available right now.",
+                ConversationId = result.ConversationId,
+            },
+            ct).ConfigureAwait(false);
     }
 
     private static async Task HandleConversationAsync(
@@ -61,6 +139,25 @@ public static class ConversationApi
         }
 
         var memberId = httpContext.User.FindFirst(LuciaClaims.MemberId)?.Value;
+        if (isMemberApp && memberId is not null && request.Device is { Tools.Count: > 0 } device)
+        {
+            if (device.Tools.Count > MaxDeviceTools || device.Tools.Any(tool => !DeviceToolName().IsMatch(tool.Name)))
+            {
+                httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+                await httpContext.Response.WriteAsJsonAsync(
+                    new { error = $"Send at most {MaxDeviceTools} device tools, named with letters, digits, and underscores." }, ct).ConfigureAwait(false);
+                return;
+            }
+
+            var runs = serviceProvider.GetRequiredService<DeviceRunRegistry>();
+            var memberRequest = MemberAppRequest.ForMember(request, memberId);
+            var handle = runs.Start(
+                new DeviceRun(memberId, device.Id, device.Tools),
+                runCt => processor.ProcessAsync(memberRequest, runCt));
+            await WriteDeviceStepAsync(httpContext, runs, handle, ct).ConfigureAwait(false);
+            return;
+        }
+
         request = isMemberApp && memberId is not null
             ? MemberAppRequest.ForMember(request, memberId)
             : request with
@@ -186,3 +283,4 @@ public static class ConversationApi
         await httpContext.Response.Body.FlushAsync(ct).ConfigureAwait(false);
     }
 }
+

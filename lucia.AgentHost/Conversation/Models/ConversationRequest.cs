@@ -20,4 +20,11 @@ public sealed record ConversationRequest
     /// </summary>
     [JsonPropertyName("promptOverride")]
     public string? PromptOverride { get; init; }
+
+    /// <summary>
+    /// The member app's device and the tools it offers. Ignored outside the member endpoint.
+    /// </summary>
+    [JsonPropertyName("device")]
+    public DeviceContext? Device { get; init; }
 }
+

@@ -56,6 +56,9 @@ public sealed class ActionBrokerTests : IDisposable
     [InlineData(FamilyRole.Guest, "security-agent", ActionRule.Deny)]
     [InlineData(FamilyRole.Child, "light-agent", ActionRule.Allow)]
     [InlineData(FamilyRole.Adult, "security-agent", ActionRule.Allow)]
+    [InlineData(FamilyRole.Child, RolePresets.DeviceAgentId, ActionRule.Deny)]
+    [InlineData(FamilyRole.Guest, RolePresets.DeviceAgentId, ActionRule.Deny)]
+    [InlineData(FamilyRole.Adult, RolePresets.DeviceAgentId, ActionRule.Allow)]
     public void Evaluate_AgentRolePresets(FamilyRole role, string agent, ActionRule expected)
     {
         var member = new FamilyMember { Id = "m", DisplayName = "M", Role = role };

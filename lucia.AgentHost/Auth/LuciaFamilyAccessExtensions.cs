@@ -24,6 +24,7 @@ public static class LuciaFamilyAccessExtensions
         services.AddSingleton<ActionBroker>();
         services.AddSingleton<MemberConversationPolicy>();
         services.AddSingleton<lucia.AgentHost.Harness.AssistantHarnessRunner>();
+        services.AddSingleton<lucia.AgentHost.DeviceTools.DeviceRunRegistry>();
         services.AddSingleton<DevicePairingService>();
         services.AddSingleton(sp => new FamilyMemberService(
             sp.GetRequiredService<IFamilyMemberStore>(),
@@ -153,3 +154,4 @@ public static class LuciaFamilyAccessExtensions
             });
     }
 }
+

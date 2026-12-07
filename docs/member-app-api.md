@@ -260,6 +260,114 @@ The member's model usage and limits. Costs are estimates in US dollars, from tok
 
 A null budget means no limit. Days and months follow the server's time zone.
 
+### `GET /api/me/sessions`
+
+The member's app conversations from the last 7 days, most recent first. Lucia keeps app chat history for 7 days.
+
+```json
+[
+  {
+    "conversationId": "c7e1...",
+    "title": "turn on the kitchen lights",
+    "startedAt": "2026-11-09T19:12:00Z",
+    "lastActiveAt": "2026-11-09T19:14:30Z",
+    "turnCount": 2
+  }
+]
+```
+
+`title` is the member's first message, cut to 80 characters. `turnCount` counts exchanges, each a member message and Lucia's reply. Turns recorded before conversation IDs were stored don't appear.
+
+### `GET /api/me/sessions/{conversationId}`
+
+The exchanges in one conversation, oldest first. Send the `conversationId` with the next message to continue it.
+
+```json
+[
+  { "userMessage": "turn on the kitchen lights", "assistantResponse": "The kitchen lights are on.", "createdAt": "2026-11-09T19:12:00Z" }
+]
+```
+
+A 404 means the conversation doesn't exist, has expired, or belongs to someone else.
+
+### `GET /api/me/knowledge?query=`
+
+What Lucia remembers about the member: the personal memories saved under the voice profiles linked to them under **Family → member → Devices & sign-in**. Lucia saves personal memories only for verified voice speakers, so a member without a linked voice profile has none. `query` is an optional literal search of keys and values, up to 200 characters.
+
+```json
+[
+  { "profileId": "sp-41", "key": "coffee", "value": "Takes coffee black", "createdAt": "2026-11-06T08:02:11Z", "expiresAt": null }
+]
+```
+
+### `DELETE /api/me/knowledge/{profileId}/{key}`
+
+Forgets one memory. Returns 204, or 404 when the memory doesn't exist or the profile isn't linked to this member.
+
+## Device tools
+
+> **Experimental.** See [specs/007-device-tools/design.md](../specs/007-device-tools/design.md).
+
+An app can let Lucia use tools on the member's own device, such as computer use on Windows. Device tools only work when the member uses the V2 assistant (the `AssistantHarness` feature flag and the member's **Use assistant harness** setting). Otherwise the server ignores them.
+
+Send the tools with the conversation request:
+
+```json
+{
+  "text": "open notepad and write a shopping list",
+  "context": { "conversationId": "c7e1..." },
+  "device": {
+    "id": "desktop-ALEX-PC",
+    "platform": "windows",
+    "tools": [
+      { "name": "ListWindows", "description": "Lists the open windows.", "inputSchema": { "type": "object", "properties": {} } }
+    ]
+  }
+}
+```
+
+Send at most 32 tools. Names use letters, digits, and underscores. Name read-only tools `List…`, `Read…`, or `Get…`, because the server's role defaults treat other names as changes.
+
+When the assistant calls a device tool, the reply is a tool call instead of an answer:
+
+```json
+{
+  "type": "tool_call",
+  "runId": "5d1f...",
+  "toolCall": { "callId": "9a2c...", "name": "ClickElement", "arguments": { "windowId": "1A2B3C", "element": 12 } }
+}
+```
+
+Run it, then post the result. The reply is the next tool call or the final answer.
+
+### `POST /api/me/conversation/runs/{runId}/results`
+
+```json
+{ "callId": "9a2c...", "status": "ok", "output": "Clicked Save." }
+```
+
+`status` is `ok`, `error`, or `declined` (the member said no). Output is cut to 16,000 characters.
+
+| Status | Meaning |
+| --- | --- |
+| 200 | The next tool call or the final reply. |
+| 404 | The run ended: it finished, was stopped, or passed its 10-minute limit. |
+| 409 | That call isn't waiting for a result. |
+
+### `DELETE /api/me/conversation/runs/{runId}`
+
+Stops the run. A call waiting for the device is released, and the assistant does nothing else. Returns 204.
+
+### Who may use what
+
+The server authorizes every device call under the agent ID `device` and the tool's name, using the member's rules under **Family**:
+
+- Children and guests are denied the `device` agent by default. An administrator has to allow it.
+- Ask guardian creates a guardian approval for that exact call. The member asks again once it's approved.
+- Calls that change something are recorded as requests, so they appear under `GET /api/me/requests` with their outcome.
+
+Blocked calls never reach the device. The app still applies its own device policy and asks the member before any change.
+
 ## What the apps can't do
 
 These stay in the administration portal:

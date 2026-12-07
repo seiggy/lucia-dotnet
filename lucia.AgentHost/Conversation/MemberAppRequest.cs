@@ -9,13 +9,18 @@ namespace lucia.AgentHost.Conversation;
 /// </summary>
 public static class MemberAppRequest
 {
+    /// <summary>
+    /// The user ID a member's app history and sessions are stored under.
+    /// </summary>
+    public static string HistoryUserId(string memberId) => $"member:{memberId}";
+
     public static ConversationRequest ForMember(ConversationRequest request, string memberId) => request with
     {
         PromptOverride = null,
         Context = request.Context with
         {
             // A separate namespace from voice-profile IDs, so the member's app history is their own.
-            UserId = $"member:{memberId}",
+            UserId = HistoryUserId(memberId),
             SpeakerId = null,
             MemberId = memberId,
             IsMemberApp = true,

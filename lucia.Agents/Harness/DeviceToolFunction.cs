@@ -1,0 +1,64 @@
+using System.Text.Json;
+using lucia.Agents.Family;
+using Microsoft.Extensions.AI;
+
+namespace lucia.Agents.Harness;
+
+/// <summary>
+/// A tool that runs on the member's device. The broker decides under agent ID
+/// <see cref="RolePresets.DeviceAgentId"/> before anything is sent, state-changing calls are
+/// recorded, and the call then waits for the device's result.
+/// </summary>
+public sealed class DeviceToolFunction(DeviceToolDeclaration declaration) : AIFunction
+{
+    private readonly IReadOnlyDictionary<string, object?> _properties = new Dictionary<string, object?>
+    {
+        // The coordinator's broker middleware skips this; the function authorizes itself as the device agent.
+        [ActionBrokerAgentBuilderExtensions.DelegatedAgentProperty] = RolePresets.DeviceAgentId,
+    };
+
+    public override string Name => declaration.Name;
+
+    public override string Description => declaration.Description;
+
+    public override JsonElement JsonSchema => declaration.InputSchema;
+
+    public override IReadOnlyDictionary<string, object?> AdditionalProperties => _properties;
+
+    protected override async ValueTask<object?> InvokeCoreAsync(AIFunctionArguments arguments, CancellationToken cancellationToken)
+    {
+        if (DeviceRunScope.Current is not { } run || MemberActionScope.Current is not { } scope)
+        {
+            return "That device isn't connected right now.";
+        }
+
+        var outcome = await scope.Broker
+            .AuthorizeToolAsync(scope.Member, RolePresets.DeviceAgentId, Name, arguments, cancellationToken)
+            .ConfigureAwait(false);
+        if (outcome.Kind != BrokerOutcomeKind.Proceed)
+        {
+            return outcome.Message;
+        }
+
+        var record = outcome.Record ?? (RolePresets.IsReadOnly(Name)
+            ? null
+            : await scope.Broker.BeginAuditedActionAsync(scope.Member, RolePresets.DeviceAgentId, Name, arguments, cancellationToken).ConfigureAwait(false));
+
+        var result = await run
+            .RequestAsync(Name, JsonSerializer.SerializeToElement(new Dictionary<string, object?>(arguments), AIJsonUtilities.DefaultOptions), cancellationToken)
+            .ConfigureAwait(false);
+
+        if (record is not null)
+        {
+            await scope.Broker.CompleteAsync(record, result.Succeeded, $"{result.Status}: {result.Output}", CancellationToken.None).ConfigureAwait(false);
+        }
+
+        return result.Status switch
+        {
+            DeviceToolResult.OkStatus => result.Output,
+            DeviceToolResult.DeclinedStatus => $"{scope.Member.DisplayName} declined this on their device. Don't try another way to do it.",
+            _ => $"The device couldn't do it: {result.Output}",
+        };
+    }
+}
+

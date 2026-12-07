@@ -18,6 +18,12 @@ public static class RolePresets
 
     private const string SecurityAgentId = "security-agent";
 
+    /// <summary>
+    /// The agent ID device tools authorize under, so one rule can switch off everything a
+    /// member's own devices can do.
+    /// </summary>
+    public const string DeviceAgentId = "device";
+
     public static ActionRule Evaluate(FamilyRole role, CapabilityKind kind, string capabilityId)
     {
         if (role is FamilyRole.Administrator or FamilyRole.Adult)
@@ -28,7 +34,9 @@ public static class RolePresets
         var id = CapabilityIds.Normalize(capabilityId);
         if (kind == CapabilityKind.Agent)
         {
+            // Nothing reaches a child's or guest's computer until an administrator allows it.
             return string.Equals(id, SecurityAgentId, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(id, DeviceAgentId, StringComparison.OrdinalIgnoreCase)
                 ? ActionRule.Deny
                 : ActionRule.Allow;
         }

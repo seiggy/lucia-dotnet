@@ -1,16 +1,20 @@
 using System.Security.Claims;
 using System.Text.Json;
 using lucia.AgentHost.Auth;
+using lucia.AgentHost.Conversation;
 using lucia.AgentHost.Family;
 using lucia.Agents.Abstractions;
 using lucia.Agents.Auth;
 using lucia.Agents.Family;
+using lucia.Agents.Models;
+using lucia.Agents.Services;
 
 namespace lucia.AgentHost.Apis;
 
 /// <summary>
 /// Endpoints for the signed-in family member's own apps: profile, guardian approvals, the
-/// member's own requests, and usage. Conversation is mapped by <see cref="ConversationApi"/>.
+/// member's own requests, usage, app conversation sessions, and personal memories ("knowledge").
+/// Conversation is mapped by <see cref="ConversationApi"/>.
 /// </summary>
 public static class MeApi
 {
@@ -28,9 +32,113 @@ public static class MeApi
             DecideAsync(actionId, approve: false, user, broker, members, http));
         group.MapGet("/requests", ListRequestsAsync);
         group.MapGet("/usage", GetUsageAsync);
+        group.MapGet("/sessions", ListSessionsAsync);
+        group.MapGet("/sessions/{conversationId}", GetSessionAsync);
+        group.MapGet("/knowledge", ListKnowledgeAsync);
+        group.MapDelete("/knowledge/{profileId}/{key}", ForgetAsync);
 
         return app;
     }
+
+    private const int MaxHistoryTurns = 200;
+    private const int MaxTitleLength = 80;
+
+    private static async Task<IResult> ListSessionsAsync(
+        ClaimsPrincipal user,
+        ChatHistoryProvider history,
+        HttpContext httpContext)
+    {
+        httpContext.Response.Headers.CacheControl = "no-store";
+        var turns = await history
+            .GetTurnsAsync(MemberAppRequest.HistoryUserId(MemberId(user)), MaxHistoryTurns, httpContext.RequestAborted)
+            .ConfigureAwait(false);
+        var sessions = turns
+            .Where(turn => turn.ConversationId is not null)
+            .GroupBy(turn => turn.ConversationId!)
+            .Select(group => new
+            {
+                conversationId = group.Key,
+                title = Truncate(group.First().UserMessage, MaxTitleLength),
+                startedAt = group.First().CreatedAt,
+                lastActiveAt = group.Last().CreatedAt,
+                turnCount = group.Count(),
+            })
+            .OrderByDescending(session => session.lastActiveAt);
+        return Results.Ok(sessions);
+    }
+
+    private static async Task<IResult> GetSessionAsync(
+        string conversationId,
+        ClaimsPrincipal user,
+        ChatHistoryProvider history,
+        HttpContext httpContext)
+    {
+        httpContext.Response.Headers.CacheControl = "no-store";
+        var turns = await history
+            .GetTurnsAsync(MemberAppRequest.HistoryUserId(MemberId(user)), MaxHistoryTurns, httpContext.RequestAborted)
+            .ConfigureAwait(false);
+        var session = turns
+            .Where(turn => turn.ConversationId == conversationId)
+            .Select(turn => new { turn.UserMessage, turn.AssistantResponse, turn.CreatedAt })
+            .ToList();
+        return session.Count == 0 ? Results.NotFound() : Results.Ok(session);
+    }
+
+    private static async Task<IResult> ListKnowledgeAsync(
+        ClaimsPrincipal user,
+        string? query,
+        IFamilyMemberStore members,
+        IMemoryStore memory,
+        HttpContext httpContext)
+    {
+        httpContext.Response.Headers.CacheControl = "no-store";
+        if (query?.Length > 200)
+        {
+            return Results.BadRequest(new { error = "Search must be at most 200 characters." });
+        }
+
+        var ct = httpContext.RequestAborted;
+        var entries = new List<object>();
+        foreach (var profileId in await SpeakerProfilesAsync(MemberId(user), members, ct).ConfigureAwait(false))
+        {
+            var memories = await memory.SearchPersonalAsync(profileId, query, MaxHistoryTurns, ct).ConfigureAwait(false);
+            entries.AddRange(memories.Select(entry => new { profileId, entry.Key, entry.Value, entry.CreatedAt, entry.ExpiresAt }));
+        }
+        return Results.Ok(entries);
+    }
+
+    private static async Task<IResult> ForgetAsync(
+        string profileId,
+        string key,
+        ClaimsPrincipal user,
+        IFamilyMemberStore members,
+        IMemoryStore memory,
+        HttpContext httpContext)
+    {
+        var ct = httpContext.RequestAborted;
+        var profiles = await SpeakerProfilesAsync(MemberId(user), members, ct).ConfigureAwait(false);
+        if (!profiles.Contains(profileId, StringComparer.Ordinal)
+            || MemoryKeys.IsChatHistory(key)
+            || await memory.RetrieveAsync(profileId, key, ct).ConfigureAwait(false) is null)
+        {
+            return Results.NotFound();
+        }
+
+        await memory.DeleteAsync(profileId, key, ct).ConfigureAwait(false);
+        return Results.NoContent();
+    }
+
+    private static async Task<IReadOnlyList<string>> SpeakerProfilesAsync(string memberId, IFamilyMemberStore members, CancellationToken ct)
+    {
+        var identities = await members.ListIdentitiesAsync(memberId, ct).ConfigureAwait(false);
+        return identities
+            .Where(link => link.Kind == MemberIdentityKind.SpeakerProfile)
+            .Select(link => link.Subject)
+            .ToList();
+    }
+
+    private static string Truncate(string value, int maxLength) =>
+        value.Length <= maxLength ? value : string.Concat(value.AsSpan(0, maxLength - 1), "…");
 
     private static string MemberId(ClaimsPrincipal user) => user.FindFirstValue(LuciaClaims.MemberId)!;
 

@@ -387,7 +387,7 @@ public sealed partial class ConversationCommandProcessor
         // Record successful trace
         await SaveCommandTraceAsync(originalText, request, routeResult, executionResult, responseText, sw, CommandTraceOutcome.CommandHandled, templateRender: renderResult.TraceData)
             .ConfigureAwait(false);
-        await AppendConversationHistoryAsync(request, responseText, ct).ConfigureAwait(false);
+        await AppendConversationHistoryAsync(request, conversationId, responseText, ct).ConfigureAwait(false);
 
         return ProcessingResult.CommandHandled(
             ConversationResponse.FromCommand(responseText, commandDetail, conversationId));
@@ -465,7 +465,7 @@ public sealed partial class ConversationCommandProcessor
 
         await SaveLlmFallbackTraceAsync(originalText, request, routeResult, sw, prompt, CommandTraceOutcome.LlmCompleted, failedExecution)
             .ConfigureAwait(false);
-        await AppendConversationHistoryAsync(request, result.Text, ct).ConfigureAwait(false);
+        await AppendConversationHistoryAsync(request, conversationId, result.Text, ct).ConfigureAwait(false);
 
         return ProcessingResult.LlmCompleted(
             ConversationResponse.FromLlm(result.Text, conversationId, result.NeedsInput));
@@ -501,12 +501,13 @@ public sealed partial class ConversationCommandProcessor
         _telemetry.RecordLlmFallback(sw.Elapsed.TotalMilliseconds);
         await SaveLlmFallbackTraceAsync(originalText, request, routeResult, sw, prompt, CommandTraceOutcome.LlmCompleted, failedExecution)
             .ConfigureAwait(false);
-        await AppendConversationHistoryAsync(request, text, ct).ConfigureAwait(false);
+        await AppendConversationHistoryAsync(request, conversationId, text, ct).ConfigureAwait(false);
         return ProcessingResult.LlmCompleted(ConversationResponse.FromLlm(text, conversationId, needsInput: false));
     }
 
     private async Task AppendConversationHistoryAsync(
         ConversationRequest request,
+        string conversationId,
         string assistantResponse,
         CancellationToken ct)
     {
@@ -527,7 +528,7 @@ public sealed partial class ConversationCommandProcessor
         try
         {
             await _chatHistoryProvider
-                .AppendTurnAsync(effectiveUserId, request.Text, assistantResponse, ct)
+                .AppendTurnAsync(effectiveUserId, request.Text, assistantResponse, conversationId, ct)
                 .ConfigureAwait(false);
         }
         catch (Exception ex)

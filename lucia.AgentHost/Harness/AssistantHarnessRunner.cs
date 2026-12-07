@@ -4,6 +4,7 @@ using lucia.Agents.Harness;
 using lucia.Agents.Integration;
 using lucia.Agents.Orchestration;
 using Microsoft.Agents.AI;
+using Microsoft.Extensions.AI;
 using Microsoft.FeatureManagement;
 
 namespace lucia.AgentHost.Harness;
@@ -32,7 +33,9 @@ public sealed class AssistantHarnessRunner(
         var client = tracing.Wrap(
             await clients.ResolveAsync(null, cancellationToken).ConfigureAwait(false),
             AssistantHarnessFactory.AgentId);
-        var agent = AssistantHarnessFactory.Create(client, capabilities, tracing.AIContextProviders, loggerFactory);
+        var deviceTools = DeviceRunScope.Current?.Tools.Select(tool => (AITool)new DeviceToolFunction(tool)).ToList();
+        var agent = AssistantHarnessFactory.Create(client, capabilities, tracing.AIContextProviders, loggerFactory, deviceTools);
         return await agent.RunAsync(prompt, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
 }
+

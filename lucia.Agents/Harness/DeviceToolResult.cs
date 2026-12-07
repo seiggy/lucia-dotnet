@@ -1,0 +1,21 @@
+namespace lucia.Agents.Harness;
+
+/// <summary>
+/// What the device reports for a call: it ran ("ok"), it failed ("error"), or the member said no ("declined").
+/// </summary>
+public sealed record DeviceToolResult(string Status, string Output)
+{
+    public const string OkStatus = "ok";
+
+    public const string ErrorStatus = "error";
+
+    public const string DeclinedStatus = "declined";
+
+    public bool Succeeded => Status == OkStatus;
+
+    public static DeviceToolResult Ok(string output) => new(OkStatus, output);
+
+    public static DeviceToolResult Error(string output) => new(ErrorStatus, output);
+
+    public static DeviceToolResult Declined() => new(DeclinedStatus, "The member declined.");
+}

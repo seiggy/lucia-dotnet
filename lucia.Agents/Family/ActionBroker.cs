@@ -70,6 +70,40 @@ public sealed partial class ActionBroker(
         await actions.TryUpdateAsync(claimed, ActionStatus.Executing, cancellationToken).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// Records an allowed action that needed no decision, so it is still audited. Finish it
+    /// with <see cref="CompleteAsync"/>.
+    /// </summary>
+    public async Task<ActionRecord> BeginAuditedActionAsync(
+        FamilyMember member,
+        string agentId,
+        string toolName,
+        IEnumerable<KeyValuePair<string, object?>> arguments,
+        CancellationToken cancellationToken = default)
+    {
+        var toolLabel = CapabilityIds.Normalize(toolName);
+        var argumentsJson = CanonicalArguments(arguments);
+        var now = Now;
+        var record = new ActionRecord
+        {
+            Id = Guid.NewGuid().ToString("N"),
+            RequesterId = member.Id,
+            Kind = CapabilityKind.Tool,
+            CapabilityId = toolLabel,
+            AgentId = agentId,
+            ArgumentsJson = argumentsJson,
+            PayloadHash = HashPayload(member.Id, agentId, toolLabel, argumentsJson),
+            Summary = $"{member.DisplayName} ran {toolLabel} ({agentId}) with {argumentsJson}",
+            ApproverIds = [],
+            Status = ActionStatus.Executing,
+            CreatedAt = now,
+            UpdatedAt = now,
+            ExpiresAt = now,
+        };
+        await actions.CreateAsync(record, cancellationToken).ConfigureAwait(false);
+        return record;
+    }
+
     public async Task<ApprovalDecisionResult> DecideAsync(
         string actionId,
         string approverId,
