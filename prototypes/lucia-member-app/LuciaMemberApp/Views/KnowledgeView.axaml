@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:m="using:LuciaMemberApp.Models"
+             xmlns:conv="using:LuciaMemberApp.Converters"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             x:Class="LuciaMemberApp.Views.KnowledgeView"
+             x:DataType="vm:KnowledgeViewModel">
+  <DockPanel>
+    <TextBox DockPanel.Dock="Top" Text="{Binding Query}" PlaceholderText="Search what Lucia remembers" MaxWidth="820"
+             HorizontalAlignment="Stretch" Margin="0,0,12,16" AutomationProperties.Name="Search memories">
+      <TextBox.InnerLeftContent>
+        <c:LucideIcon Data="{StaticResource IconBrain}" Width="16" Height="16" Margin="14,0,0,0" Foreground="{DynamicResource Dust}" />
+      </TextBox.InnerLeftContent>
+      <TextBox.KeyBindings>
+        <KeyBinding Gesture="Enter" Command="{Binding RefreshCommand}" />
+      </TextBox.KeyBindings>
+    </TextBox>
+    <Panel>
+      <StackPanel IsVisible="{Binding IsEmpty}" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="460">
+        <TextBlock Classes="strong" Text="Nothing to show" HorizontalAlignment="Center" />
+        <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding EmptyText}" />
+      </StackPanel>
+      <ScrollViewer IsVisible="{Binding !IsEmpty}">
+        <Border Classes="card" Padding="0" MaxWidth="820" HorizontalAlignment="Stretch" Margin="0,0,12,0">
+          <ItemsControl ItemsSource="{Binding Items}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="m:KnowledgeEntry">
+                <Border BorderBrush="{DynamicResource Stone}" BorderThickness="0,0,0,1" Padding="20,14">
+                  <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                    <StackPanel Spacing="4">
+                      <SelectableTextBlock Text="{Binding Value}" TextWrapping="Wrap" Foreground="{DynamicResource Light}" />
+                      <TextBlock Classes="muted small">
+                        <Run Text="{Binding Key}" FontFamily="Cascadia Mono, Consolas, Menlo, monospace" />
+                        <Run Text="  ·  saved " />
+                        <Run Text="{Binding CreatedAt, Converter={x:Static conv:RelativeTimeConverter.Instance}}" />
+                      </TextBlock>
+                    </StackPanel>
+                    <Button Grid.Column="1" Theme="{StaticResource GhostButton}" VerticalAlignment="Center"
+                            Command="{Binding $parent[ItemsControl].((vm:KnowledgeViewModel)DataContext).ForgetCommand}" CommandParameter="{Binding}"
+                            ToolTip.Tip="Lucia stops using this right away">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <c:LucideIcon Data="{StaticResource IconTrash}" Width="16" Height="16" />
+                        <TextBlock Text="Forget" />
+                      </StackPanel>
+                    </Button>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
+</UserControl>

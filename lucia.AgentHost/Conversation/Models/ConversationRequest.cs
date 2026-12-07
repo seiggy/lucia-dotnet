@@ -26,5 +26,12 @@ public sealed record ConversationRequest
     /// </summary>
     [JsonPropertyName("device")]
     public DeviceContext? Device { get; init; }
+
+    /// <summary>
+    /// A model provider the member picked for this request, from <c>GET /api/me/models</c>.
+    /// Used only on the member endpoint, and only when the member may use that provider.
+    /// </summary>
+    [JsonPropertyName("modelProviderId")]
+    public string? ModelProviderId { get; init; }
 }
 

@@ -113,6 +113,26 @@ public sealed class ApplianceManagerClient : IDisposable
                 "Appliance manager returned an empty telemetry response.");
     }
 
+    public async Task<ApplianceTimeZone> GetTimeZoneAsync(CancellationToken cancellationToken)
+    {
+        using var response = await _httpClient
+            .GetAsync("/v1/time-zone", cancellationToken)
+            .ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+        return await response.Content.ReadFromJsonAsync<ApplianceTimeZone>(cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Appliance manager returned an empty time zone response.");
+    }
+
+    public async Task<ApplianceTimeZone> SetTimeZoneAsync(ApplianceTimeZone request, CancellationToken cancellationToken)
+    {
+        using var response = await _httpClient
+            .PutAsJsonAsync("/v1/time-zone", request, cancellationToken)
+            .ConfigureAwait(false);
+        await EnsureSuccessAsync(response, cancellationToken).ConfigureAwait(false);
+        return await response.Content.ReadFromJsonAsync<ApplianceTimeZone>(cancellationToken).ConfigureAwait(false)
+            ?? throw new InvalidOperationException("Appliance manager returned an empty time zone response.");
+    }
+
     public async Task<ApplianceUpdateOperationStatus> StartUpdateAsync(
         string channel,
         string tag,

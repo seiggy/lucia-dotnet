@@ -107,4 +107,18 @@ public sealed class ContextReconstructorTests
         // Assert
         Assert.Contains("User: What is the temperature?", result);
     }
-}
+
+    [Fact]
+    public void Reconstruct_KeepsTheCallersLocalTimeAndShowsItsOffset()
+    {
+        var request = new ConversationRequest
+        {
+            Text = "What time is it?",
+            Context = new ConversationContext { Timestamp = new DateTimeOffset(2026, 12, 7, 9, 53, 0, TimeSpan.FromHours(-5)) },
+        };
+
+        var result = _reconstructor.Reconstruct(request);
+
+        Assert.Contains("2026-12-07 09:53:00 -05:00", result);
+    }}
+

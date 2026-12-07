@@ -18,6 +18,7 @@ public sealed class AssistantHarnessRunner(
     IFeatureManager features,
     WorkflowFactory workflows,
     IChatClientResolver clients,
+    IAgentDefinitionRepository definitions,
     TracingChatClientFactory tracing,
     ILoggerFactory loggerFactory)
 {
@@ -31,11 +32,16 @@ public sealed class AssistantHarnessRunner(
     {
         var capabilities = await workflows.ResolveAgentsAsync(cancellationToken).ConfigureAwait(false);
         var client = tracing.Wrap(
-            await clients.ResolveAsync(null, cancellationToken).ConfigureAwait(false),
+            await clients.ResolveAsync(await OrchestratorModelAsync(cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false),
             AssistantHarnessFactory.AgentId);
         var deviceTools = DeviceRunScope.Current?.Tools.Select(tool => (AITool)new DeviceToolFunction(tool)).ToList();
         var agent = AssistantHarnessFactory.Create(client, capabilities, tracing.AIContextProviders, loggerFactory, deviceTools);
         return await agent.RunAsync(prompt, cancellationToken: cancellationToken).ConfigureAwait(false);
     }
+
+    // The same model V1 answers with, so switching a member to V2 doesn't change providers.
+    private async Task<string?> OrchestratorModelAsync(CancellationToken cancellationToken) =>
+        (await definitions.GetAgentDefinitionAsync("orchestrator", cancellationToken).ConfigureAwait(false))?.ModelConnectionName;
 }
+
 

@@ -555,6 +555,50 @@ public static class ApplianceApi
                 }
             });
         group.MapGet(
+            "/time-zone",
+            async (ApplianceManagerClient manager, CancellationToken cancellationToken) =>
+            {
+                try
+                {
+                    return Results.Ok(await manager.GetTimeZoneAsync(cancellationToken).ConfigureAwait(false));
+                }
+                catch (HttpRequestException exception)
+                {
+                    return ManagerProblem(exception, "Time zone status failed");
+                }
+            });
+        group.MapPut(
+            "/time-zone",
+            async (
+                ApplianceTimeZone request,
+                ApplianceManagerClient manager,
+                ApplianceUpdateService updates,
+                HttpContext context,
+                IHostApplicationLifetime lifetime,
+                CancellationToken cancellationToken) =>
+            {
+                try
+                {
+                    if (await GetUpdateConflictAsync(updates, cancellationToken).ConfigureAwait(false) is { } conflict)
+                    {
+                        return conflict;
+                    }
+                    var updated = await manager.SetTimeZoneAsync(request, cancellationToken).ConfigureAwait(false);
+                    // .NET reads the local zone once per process; systemd restarts AgentHost so quiet
+                    // hours, usage periods, and timestamps pick up the new zone.
+                    context.Response.OnCompleted(() =>
+                    {
+                        lifetime.StopApplication();
+                        return Task.CompletedTask;
+                    });
+                    return Results.Ok(updated);
+                }
+                catch (HttpRequestException exception)
+                {
+                    return ManagerProblem(exception, "Time zone change failed");
+                }
+            });
+        group.MapGet(
             "/updates",
             async (
                 ApplianceUpdateService updates,

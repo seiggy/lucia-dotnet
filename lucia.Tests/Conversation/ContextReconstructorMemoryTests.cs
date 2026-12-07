@@ -36,4 +36,26 @@ public sealed class ContextReconstructorMemoryTests
         Assert.Contains("Remember my drink", prompt);
         Assert.Contains("User: What do you know about me?", prompt);
     }
+
+    [Fact]
+    public async Task ReconstructAsync_ForAMemberApp_IncludesOnlyThatConversationsHistory()
+    {
+        var store = new InMemoryMemoryStore();
+        var historyProvider = new ChatHistoryProvider(store);
+        await historyProvider.AppendTurnAsync("member:sam", "Plan my weekend", "Sure.", "c1");
+        await historyProvider.AppendTurnAsync("member:sam", "Turn on the lights", "Done.", "c2");
+        var reconstructor = new ContextReconstructor(new UserContextProvider(store), historyProvider);
+        ConversationRequest Request(string conversationId) => new()
+        {
+            Text = "And then?",
+            Context = new ConversationContext { UserId = "member:sam", ConversationId = conversationId, IsMemberApp = true },
+        };
+
+        var continued = await reconstructor.ReconstructAsync(Request("c1"), CancellationToken.None);
+        var fresh = await reconstructor.ReconstructAsync(Request("c3"), CancellationToken.None);
+
+        Assert.Contains("Plan my weekend", continued);
+        Assert.DoesNotContain("Turn on the lights", continued);
+        Assert.DoesNotContain("RECENT CHAT HISTORY", fresh);
+    }
 }

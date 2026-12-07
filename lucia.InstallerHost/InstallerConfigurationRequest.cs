@@ -8,6 +8,8 @@ internal sealed record InstallerConfigurationRequest
 
     public required string Hostname { get; init; }
 
+    public string? TimeZone { get; init; }
+
     public required string RecoveryPassword { get; init; }
 
     public WifiConfigurationRequest? Wifi { get; init; }

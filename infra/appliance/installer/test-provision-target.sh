@@ -18,6 +18,9 @@ mkdir -p \
     "$target_data_root" \
     "$state_dir"
 printf 'lucia\n' > "$target_root/etc/hostname"
+mkdir -p "$target_root/usr/share/zoneinfo/America" "$target_root/usr/share/zoneinfo/Etc"
+printf 'TZif' > "$target_root/usr/share/zoneinfo/America/New_York"
+printf 'TZif' > "$target_root/usr/share/zoneinfo/Etc/UTC"
 cat > "$target_root/etc/hosts" <<'EOF'
 127.0.0.1 localhost
 127.0.1.1 lucia
@@ -27,7 +30,7 @@ root:!:20000:0:99999:7:::
 lucia-recovery:!:20000:0:99999:7:::
 EOF
 cat > "$state_dir/provisioning.json" <<'EOF'
-{"hostname":"lucia-lab","recoveryPasswordHash":"$6$salt$hashed-password","dashboardApiKey":"lk_dashboard-bootstrap-key-1234567890","wifi":{"ssid":"Lab WiFi","passphrase":"lab wifi password"}}
+{"hostname":"lucia-lab","timeZone":"America/New_York","recoveryPasswordHash":"$6$salt$hashed-password","dashboardApiKey":"lk_dashboard-bootstrap-key-1234567890","wifi":{"ssid":"Lab WiFi","passphrase":"lab wifi password"}}
 EOF
 chmod 0600 "$state_dir/provisioning.json"
 printf 'old-manager\n' > "$target_lucia_root/current/manager/lucia.ApplianceManager"
@@ -101,6 +104,9 @@ grep -Fqx 'psk=lab\swifi\spassword' \
 [[ ! -e "$state_dir/provisioning.json" ]]
 grep -q '^status=provisioned$' "$state_dir/provision.state"
 grep -q '^hostname=lucia-lab$' "$state_dir/provision.state"
+grep -q '^time_zone=America/New_York$' "$state_dir/provision.state"
+[[ "$(readlink "$target_root/etc/localtime")" == /usr/share/zoneinfo/America/New_York ]]
+grep -qx 'America/New_York' "$target_root/etc/timezone"
 openssl x509 \
     -in "$target_root/etc/lucia/tls/agenthost.crt" \
     -checkhost lucia-lab.local \

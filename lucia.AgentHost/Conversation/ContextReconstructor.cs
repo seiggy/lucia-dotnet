@@ -76,9 +76,14 @@ public sealed class ContextReconstructor
         var userContextTask = _userContextProvider is not null
             ? _userContextProvider.GetUserContextAsync(effectiveUserId, ct)
             : Task.FromResult(string.Empty);
-        var historyTask = _chatHistoryProvider is not null
-            ? _chatHistoryProvider.GetRecentHistoryAsync(effectiveUserId, ct: ct)
-            : Task.FromResult<IReadOnlyList<string>>([]);
+        // App chats are separate threads: a new thread starts clean and an existing one sees only itself.
+        var historyTask = _chatHistoryProvider is null
+            ? Task.FromResult<IReadOnlyList<string>>([])
+            : request.Context.IsMemberApp
+                ? string.IsNullOrWhiteSpace(request.Context.ConversationId)
+                    ? Task.FromResult<IReadOnlyList<string>>([])
+                    : _chatHistoryProvider.GetConversationHistoryAsync(effectiveUserId, request.Context.ConversationId, ct: ct)
+                : _chatHistoryProvider.GetRecentHistoryAsync(effectiveUserId, ct: ct);
 
         await Task.WhenAll(userContextTask, historyTask).ConfigureAwait(false);
 
@@ -94,7 +99,7 @@ public sealed class ContextReconstructor
 
         var context = request.Context;
         var prompt = template
-            .Replace("{timestamp}", context.Timestamp.ToString("yyyy-MM-dd HH:mm:ss"))
+            .Replace("{timestamp}", context.Timestamp.ToString("yyyy-MM-dd HH:mm:ss zzz"))
             .Replace("{dayOfWeek}", context.Timestamp.ToString("dddd"))
             .Replace("{location}", context.Location ?? "Home")
             .Replace("{deviceId}", context.DeviceId ?? "unknown")
@@ -119,3 +124,4 @@ public sealed class ContextReconstructor
         return $"{string.Join("\n\n", promptSections)}\n\nUser: {request.Text}";
     }
 }
+

@@ -30,7 +30,7 @@ export default function ToggleSwitch({
       }`}
     >
       <span
-        className={`pointer-events-none relative inline-flex h-6 w-11 rounded-full transition-colors duration-200 ${
+        className={`pointer-events-none relative inline-flex h-6 w-11 items-center rounded-full p-0.5 transition-colors duration-200 ${
           checked ? 'bg-amber-glow' : 'bg-stone'
         }`}
       >

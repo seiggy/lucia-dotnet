@@ -583,6 +583,8 @@ printf 'DEFAULT primary\nLABEL primary\n LINUX /boot/Image\n APPEND root=PARTUUI
     > "$work/os-image-root/boot/extlinux/extlinux.conf"
 printf 'UUID=old / ext4 defaults 0 1\n' > "$work/os-image-root/etc/fstab"
 printf 'factory\n' > "$work/os-image-root/etc/hostname"
+mkdir -p "$work/os-image-root/usr/share/zoneinfo/America"
+printf 'TZif' > "$work/os-image-root/usr/share/zoneinfo/America/New_York"
 printf '\n' > "$work/os-image-root/etc/machine-id"
 printf '127.0.0.1 localhost\n127.0.1.1 factory\n' \
     > "$work/os-image-root/etc/hosts"
@@ -610,6 +612,7 @@ mode_file="$work/efivars/L4TDefaultBootMode-781e084c-a330-417c-b678-38e696380cb9
 printf '\x07\x00\x00\x00\x01\x00\x00\x00' > "$mode_file"
 printf 'root=PARTUUID=%s rw\n' "$(blkid -s PARTUUID -o value "${loop_device}p1")" > "$work/cmdline"
 printf 'lucia-kitchen\n' > "$work/host-etc/hostname"
+ln -s ../usr/share/zoneinfo/America/New_York "$work/host-etc/localtime"
 printf '0123456789abcdef0123456789abcdef\n' \
     > "$work/host-etc/machine-id"
 printf '127.0.0.1 localhost\n127.0.1.1 lucia-kitchen\n' \
@@ -718,6 +721,8 @@ mkdir -p "$work/updated-slot"
 mount "$work/by-partlabel/APP_b" "$work/updated-slot"
 mounted_path="$work/updated-slot"
 grep -qx 'lucia-kitchen' "$work/updated-slot/etc/hostname"
+[[ "$(readlink "$work/updated-slot/etc/localtime")" == /usr/share/zoneinfo/America/New_York ]]
+grep -qx 'America/New_York' "$work/updated-slot/etc/timezone"
 grep -qx '0123456789abcdef0123456789abcdef' \
     "$work/updated-slot/etc/machine-id"
 grep -qx '127.0.1.1 lucia-kitchen' "$work/updated-slot/etc/hosts"

@@ -40,4 +40,16 @@ public sealed class ChatHistoryProviderTests
                 A<CancellationToken>._))
             .MustHaveHappenedOnceExactly();
     }
+
+    [Fact]
+    public async Task GetTurnsAsync_KeepsTheLineBreaksInLuciasReply()
+    {
+        var provider = new ChatHistoryProvider(new InMemoryMemoryStore());
+
+        await provider.AppendTurnAsync("member:sam", "Wi-Fi\nor LAN?", "| Adapter | Status |\n|---|---|\n| Ethernet | Up |", "c1");
+
+        var turn = Assert.Single(await provider.GetTurnsAsync("member:sam"));
+        Assert.Equal("Wi-Fi or LAN?", turn.UserMessage);
+        Assert.Equal("| Adapter | Status |\n|---|---|\n| Ethernet | Up |", turn.AssistantResponse);
+    }
 }

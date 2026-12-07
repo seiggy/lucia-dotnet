@@ -5,6 +5,8 @@ using lucia.AgentHost.Conversation;
 using lucia.AgentHost.Family;
 using lucia.Agents.Abstractions;
 using lucia.Agents.Auth;
+using lucia.Agents.Configuration;
+using lucia.Agents.Configuration.UserConfiguration;
 using lucia.Agents.Family;
 using lucia.Agents.Models;
 using lucia.Agents.Services;
@@ -34,10 +36,47 @@ public static class MeApi
         group.MapGet("/usage", GetUsageAsync);
         group.MapGet("/sessions", ListSessionsAsync);
         group.MapGet("/sessions/{conversationId}", GetSessionAsync);
+        group.MapPost("/sessions/{conversationId}/archive", (string conversationId, ClaimsPrincipal user, ChatHistoryProvider history, HttpContext http) =>
+            SetArchivedAsync(conversationId, archived: true, user, history, http));
+        group.MapDelete("/sessions/{conversationId}/archive", (string conversationId, ClaimsPrincipal user, ChatHistoryProvider history, HttpContext http) =>
+            SetArchivedAsync(conversationId, archived: false, user, history, http));
         group.MapGet("/knowledge", ListKnowledgeAsync);
         group.MapDelete("/knowledge/{profileId}/{key}", ForgetAsync);
+        group.MapGet("/models", ListModelsAsync);
 
         return app;
+    }
+
+    /// <summary>
+    /// Chat models this member may pick per request. <c>isDefault</c> marks the administrator's
+    /// preferred model for them, if any.
+    /// </summary>
+    private static async Task<IResult> ListModelsAsync(
+        ClaimsPrincipal user,
+        IFamilyMemberStore members,
+        IModelProviderRepository providers,
+        HttpContext httpContext)
+    {
+        var ct = httpContext.RequestAborted;
+        var member = await members.GetAsync(MemberId(user), ct).ConfigureAwait(false);
+        if (member is null)
+        {
+            return Results.NotFound();
+        }
+
+        var controls = member.LlmControls;
+        var enabled = await providers.GetEnabledProvidersAsync(ct).ConfigureAwait(false);
+        return Results.Ok(enabled
+            .Where(p => p.Purpose == ModelPurpose.Chat
+                && p.ProviderType != ProviderType.GitHubCopilot
+                && MemberModelPolicy.IsAllowed(controls, p.Id))
+            .Select(p => new
+            {
+                id = p.Id,
+                name = p.Name,
+                model = p.ModelName,
+                isDefault = string.Equals(p.Id, controls.PreferredProviderId, StringComparison.Ordinal),
+            }));
     }
 
     private const int MaxHistoryTurns = 200;
@@ -45,15 +84,17 @@ public static class MeApi
 
     private static async Task<IResult> ListSessionsAsync(
         ClaimsPrincipal user,
+        bool? archived,
         ChatHistoryProvider history,
         HttpContext httpContext)
     {
         httpContext.Response.Headers.CacheControl = "no-store";
-        var turns = await history
-            .GetTurnsAsync(MemberAppRequest.HistoryUserId(MemberId(user)), MaxHistoryTurns, httpContext.RequestAborted)
-            .ConfigureAwait(false);
+        var userId = MemberAppRequest.HistoryUserId(MemberId(user));
+        var turns = await history.GetTurnsAsync(userId, MaxHistoryTurns, httpContext.RequestAborted).ConfigureAwait(false);
+        var archivedIds = await history.GetArchivedAsync(userId, httpContext.RequestAborted).ConfigureAwait(false);
+        var wantArchived = archived == true;
         var sessions = turns
-            .Where(turn => turn.ConversationId is not null)
+            .Where(turn => turn.ConversationId is not null && archivedIds.Contains(turn.ConversationId) == wantArchived)
             .GroupBy(turn => turn.ConversationId!)
             .Select(group => new
             {
@@ -82,6 +123,27 @@ public static class MeApi
             .Select(turn => new { turn.UserMessage, turn.AssistantResponse, turn.CreatedAt })
             .ToList();
         return session.Count == 0 ? Results.NotFound() : Results.Ok(session);
+    }
+
+    private static async Task<IResult> SetArchivedAsync(
+        string conversationId,
+        bool archived,
+        ClaimsPrincipal user,
+        ChatHistoryProvider history,
+        HttpContext httpContext)
+    {
+        var ct = httpContext.RequestAborted;
+        var userId = MemberAppRequest.HistoryUserId(MemberId(user));
+        var turns = await history.GetTurnsAsync(userId, MaxHistoryTurns, ct).ConfigureAwait(false);
+        if (!turns.Any(turn => turn.ConversationId == conversationId))
+        {
+            return Results.NotFound();
+        }
+
+        await (archived
+            ? history.ArchiveAsync(userId, conversationId, ct)
+            : history.UnarchiveAsync(userId, conversationId, ct)).ConfigureAwait(false);
+        return Results.NoContent();
     }
 
     private static async Task<IResult> ListKnowledgeAsync(

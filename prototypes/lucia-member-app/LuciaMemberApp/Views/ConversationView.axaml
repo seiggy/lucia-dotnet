@@ -1,0 +1,130 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             xmlns:m="using:LuciaMemberApp.Models"
+             xmlns:conv="using:LuciaMemberApp.Converters"
+             x:Class="LuciaMemberApp.Views.ConversationView"
+             x:DataType="vm:ConversationViewModel">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16" Margin="32,24,32,24">
+    <Border Classes="alert" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+      <TextBlock Text="{Binding Error}" />
+    </Border>
+
+    <!-- New chat: a greeting and a few things to try. -->
+    <StackPanel Grid.Row="1" IsVisible="{Binding IsEmpty}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="16" MaxWidth="560">
+      <Image Source="/Assets/lucia.png" Width="64" Height="64" HorizontalAlignment="Center" />
+      <TextBlock Classes="h2" Text="{Binding Greeting}" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+      <ItemsControl ItemsSource="{Binding Suggestions}" HorizontalAlignment="Center">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><WrapPanel HorizontalAlignment="Center" ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="x:String">
+            <Button Theme="{StaticResource SecondaryButton}" Padding="14,8" CornerRadius="9999" Content="{Binding}"
+                    Command="{Binding $parent[ItemsControl].((vm:ConversationViewModel)DataContext).UseSuggestionCommand}"
+                    CommandParameter="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsLoading}"
+                HorizontalAlignment="Center" VerticalAlignment="Center">
+      <ProgressBar IsIndeterminate="True" Width="40" MinWidth="40" />
+      <TextBlock Classes="muted" Text="Loading conversation…" />
+    </StackPanel>
+
+    <ScrollViewer Grid.Row="1" Name="Transcript" IsVisible="{Binding HasMessages}">
+      <StackPanel MaxWidth="760" Spacing="18" Margin="0,4,12,4">
+        <ItemsControl ItemsSource="{Binding Messages}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Spacing="18" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ChatMessageViewModel">
+              <Panel>
+                <StackPanel IsVisible="{Binding IsActivity}" Orientation="Horizontal" Spacing="8" Margin="0,-6,0,-6">
+                  <c:LucideIcon Data="{StaticResource IconCheck}" Width="14" Height="14" Foreground="{DynamicResource Sage}" IsVisible="{Binding IsActivityDone}" />
+                  <c:LucideIcon Data="{StaticResource IconX}" Width="14" Height="14" Foreground="{DynamicResource Rose}" IsVisible="{Binding IsActivityStopped}" />
+                  <TextBlock Classes="secondary small" Text="{Binding Text}" TextWrapping="Wrap" MaxWidth="640" />
+                </StackPanel>
+                <Border IsVisible="{Binding IsUser}" HorizontalAlignment="Right" MaxWidth="560"
+                        Background="{DynamicResource SlateWarm}" CornerRadius="16,16,4,16" Padding="16,10">
+                  <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource Light}" />
+                </Border>
+                <StackPanel IsVisible="{Binding IsAssistant}" Spacing="6" HorizontalAlignment="Left" MaxWidth="640">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <c:LucideIcon Data="{StaticResource IconSparkles}" Width="14" Height="14" Foreground="{DynamicResource Dust}" />
+                    <TextBlock Classes="label" Text="Lucia" />
+                    <TextBlock Classes="muted small" Text="{Binding Note}" IsVisible="{Binding HasNote}" />
+                  </StackPanel>
+                  <Border Classes.alert="{Binding IsProblem}">
+                    <ContentControl Classes="markdown" Content="{Binding Text, Converter={x:Static conv:MarkdownConverter.Instance}}" />
+                  </Border>
+                </StackPanel>
+              </Panel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsSending}">
+          <ProgressBar IsIndeterminate="True" Width="40" MinWidth="40" VerticalAlignment="Center" />
+          <TextBlock Classes="muted" Text="Lucia is working on it…" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Consent for one state-changing action on this computer -->
+    <Border Grid.Row="2" MaxWidth="760" IsVisible="{Binding PendingConsent, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Background="{DynamicResource Charcoal}" BorderBrush="{DynamicResource AmberDim}" BorderThickness="1"
+            CornerRadius="16" Padding="18,16">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="10">
+        <c:LucideIcon Grid.RowSpan="2" Data="{StaticResource IconMousePointer}" Width="20" Height="20" Foreground="{DynamicResource Amber}" VerticalAlignment="Top" Margin="0,2,0,0" />
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Classes="label" Text="Lucia wants to do this on your computer" />
+          <TextBlock Text="{Binding PendingConsent.Action}" Classes="strong" FontSize="15" TextWrapping="Wrap" />
+        </StackPanel>
+        <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono muted" Text="{Binding PendingConsent.Details}" TextWrapping="Wrap" MaxHeight="60" />
+        <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Theme="{StaticResource SecondaryButton}" Command="{Binding PendingConsent.DenyCommand}" Content="Don't allow" />
+          <Button Theme="{StaticResource PrimaryButton}" Command="{Binding PendingConsent.AllowCommand}" Content="Allow once" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Composer -->
+    <Border Grid.Row="2" IsVisible="{Binding PendingConsent, Converter={x:Static ObjectConverters.IsNull}}" MaxWidth="760" Background="{DynamicResource Charcoal}" BorderBrush="{DynamicResource Stone}"
+            BorderThickness="1" CornerRadius="16" Padding="6,6,6,6">
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+        <ComboBox Grid.Column="1" ItemsSource="{Binding Shell.Models}" SelectedItem="{Binding Shell.SelectedModel}"
+                  IsVisible="{Binding Shell.HasModelChoice}" VerticalAlignment="Center" MaxWidth="240"
+                  ToolTip.Tip="Model for your next message" AutomationProperties.Name="Model">
+          <ComboBox.ItemTemplate>
+            <DataTemplate x:DataType="m:ModelOption">
+              <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontSize="12" />
+            </DataTemplate>
+          </ComboBox.ItemTemplate>
+        </ComboBox>
+        <TextBox Name="Composer" Text="{Binding Draft}" PlaceholderText="Message Lucia"
+                 BorderThickness="0" Background="Transparent" Padding="12,11" TextWrapping="Wrap" MaxHeight="160"
+                 AutomationProperties.Name="Message">
+          <TextBox.KeyBindings>
+            <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
+          </TextBox.KeyBindings>
+        </TextBox>
+        <Button Grid.Column="2" Theme="{StaticResource SecondaryButton}" Command="{Binding StopCommand}" Padding="12,10"
+                VerticalAlignment="Center" IsVisible="{Binding IsSending}" ToolTip.Tip="Stop" AutomationProperties.Name="Stop">
+          <c:LucideIcon Data="{StaticResource IconSquare}" Width="16" Height="16" />
+        </Button>
+        <Button Grid.Column="2" Theme="{StaticResource PrimaryButton}" Command="{Binding SendCommand}" Padding="12,10"
+                VerticalAlignment="Center" IsVisible="{Binding !IsSending}" ToolTip.Tip="Send (Enter)" AutomationProperties.Name="Send">
+          <c:LucideIcon Data="{StaticResource IconSend}" Width="16" Height="16" />
+        </Button>
+      </Grid>
+    </Border>
+  </Grid>
+</UserControl>
+
+
+
+

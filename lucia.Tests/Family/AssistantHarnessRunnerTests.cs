@@ -16,10 +16,11 @@ public sealed class AssistantHarnessRunnerTests
     {
         var features = A.Fake<IFeatureManager>();
         A.CallTo(() => features.IsEnabledAsync(AssistantHarnessRunner.FeatureName)).Returns(featureOn);
-        var runner = new AssistantHarnessRunner(features, null!, null!, null!, NullLoggerFactory.Instance);
+        var runner = new AssistantHarnessRunner(features, null!, null!, null!, null!, NullLoggerFactory.Instance);
         var member = new FamilyMember { Id = "m", DisplayName = "Alex", Role = FamilyRole.Adult, UseAssistantHarness = memberOptIn };
 
         Assert.Equal(expected, await runner.IsEnabledForAsync(member));
         Assert.False(await runner.IsEnabledForAsync(null));
     }
 }
+

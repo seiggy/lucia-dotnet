@@ -80,7 +80,7 @@ public sealed partial class MemberModelChatClient(
     private async Task<IChatClient?> RerouteAsync(FamilyMember member, CancellationToken cancellationToken)
     {
         var controls = member.LlmControls;
-        var targetId = MemberModelPolicy.SelectProvider(controls, provider.Id);
+        var targetId = MemberModelPolicy.SelectProvider(controls, provider.Id, MemberModelSelection.Current);
         if (targetId is null)
         {
             return null;
@@ -126,3 +126,4 @@ public sealed partial class MemberModelChatClient(
     [LoggerMessage(Level = LogLevel.Warning, Message = "Failed to record model usage for member {MemberId} on provider {ProviderId}")]
     private static partial void LogUsageRecordFailed(ILogger logger, Exception exception, string memberId, string providerId);
 }
+

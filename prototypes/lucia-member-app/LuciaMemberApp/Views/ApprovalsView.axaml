@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             x:Class="LuciaMemberApp.Views.ApprovalsView"
+             x:DataType="vm:ApprovalsViewModel">
+  <Panel>
+    <StackPanel IsVisible="{Binding IsEmpty}" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
+      <c:LucideIcon Data="{StaticResource IconShieldCheck}" Width="28" Height="28" Foreground="{DynamicResource Dust}" HorizontalAlignment="Center" />
+      <TextBlock Classes="strong" Text="Nothing needs your decision" HorizontalAlignment="Center" />
+      <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap"
+                 Text="When someone you look after asks for something that needs your OK, it shows up here." />
+    </StackPanel>
+
+    <ScrollViewer IsVisible="{Binding !IsEmpty}">
+      <ItemsControl ItemsSource="{Binding Items}" MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,12,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:ActionItemViewModel">
+            <Border Classes="card">
+              <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+                <StackPanel Spacing="6">
+                  <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Light}" FontSize="15">
+                    <Run Text="{Binding Requester}" FontWeight="SemiBold" />
+                    <Run Text="asked to" Foreground="{DynamicResource Fog}" />
+                    <Run Text="{Binding Action}" FontWeight="SemiBold" />
+                  </TextBlock>
+                  <TextBlock Classes="mono secondary" Text="{Binding Details}" IsVisible="{Binding HasDetails}" TextWrapping="Wrap" />
+                  <TextBlock Classes="muted small">
+                    <Run Text="{Binding Agent, StringFormat='Through {0}'}" />
+                    <Run Text="  ·  " />
+                    <Run Text="{Binding Expires}" />
+                  </TextBlock>
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                  <Button Theme="{StaticResource SecondaryButton}"
+                          Command="{Binding $parent[ItemsControl].((vm:ApprovalsViewModel)DataContext).DenyCommand}" CommandParameter="{Binding}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <c:LucideIcon Data="{StaticResource IconX}" Width="16" Height="16" />
+                      <TextBlock Text="Deny" />
+                    </StackPanel>
+                  </Button>
+                  <Button Theme="{StaticResource PrimaryButton}"
+                          Command="{Binding $parent[ItemsControl].((vm:ApprovalsViewModel)DataContext).ApproveCommand}" CommandParameter="{Binding}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <c:LucideIcon Data="{StaticResource IconCheck}" Width="16" Height="16" />
+                      <TextBlock Text="Approve once" />
+                    </StackPanel>
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

@@ -198,6 +198,8 @@ preserve_device_state() {
     local recovery_entry
     local machine_id
     local temporary
+    local zone_link
+    local zone_name
     local wifi_source="$host_etc/NetworkManager/system-connections/lucia-home.nmconnection"
     local wifi_target="$target_root/etc/NetworkManager/system-connections/lucia-home.nmconnection"
 
@@ -211,6 +213,19 @@ preserve_device_state() {
     done
     install -o root -g root -m 0644 \
         "$host_etc/hostname" "$target_root/etc/hostname"
+
+    # Carry the owner's time zone over. Ubuntu links /etc/localtime to ../usr/share/zoneinfo/<zone>.
+    zone_link="$(readlink "$host_etc/localtime" 2>/dev/null || true)"
+    zone_link="${zone_link#/}"
+    zone_link="${zone_link#../}"
+    if [[ "$zone_link" =~ ^usr/share/zoneinfo/([A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*)$ ]] \
+        && [[ -f "$target_root/usr/share/zoneinfo/${BASH_REMATCH[1]}" ]]; then
+        zone_name="${BASH_REMATCH[1]}"
+        ln -sfn "/usr/share/zoneinfo/$zone_name" "$target_root/etc/localtime"
+        printf '%s\n' "$zone_name" > "$target_root/etc/timezone"
+        chown root:root "$target_root/etc/timezone"
+        chmod 0644 "$target_root/etc/timezone"
+    fi
     machine_id="$(tr -d '\n' < "$host_etc/machine-id")"
     [[ "$machine_id" =~ ^[0-9a-f]{32}$ ]] \
         || die "device machine ID is invalid"

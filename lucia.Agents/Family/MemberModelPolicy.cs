@@ -5,10 +5,16 @@ public static class MemberModelPolicy
     /// <summary>
     /// Returns the provider that must handle a member's call instead of
     /// <paramref name="currentProviderId"/>, or null to keep it. The preferred provider wins;
-    /// otherwise a disallowed provider is replaced by the first allowed one.
+    /// otherwise a disallowed provider is replaced by the first allowed one. A provider the member
+    /// chose for this request comes first, but only when they are allowed to use it.
     /// </summary>
-    public static string? SelectProvider(MemberLlmControls controls, string currentProviderId)
+    public static string? SelectProvider(MemberLlmControls controls, string currentProviderId, string? requestedProviderId = null)
     {
+        if (requestedProviderId is { Length: > 0 } requested && IsAllowed(controls, requested))
+        {
+            return string.Equals(requested, currentProviderId, StringComparison.Ordinal) ? null : requested;
+        }
+
         if (controls.PreferredProviderId is { Length: > 0 } preferred)
         {
             return string.Equals(preferred, currentProviderId, StringComparison.Ordinal) ? null : preferred;
@@ -33,3 +39,4 @@ public static class MemberModelPolicy
         || controls.DailyBudgetUsd is not null
         || controls.MonthlyBudgetUsd is not null;
 }
+

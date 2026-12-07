@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:m="using:LuciaMemberApp.Models"
+             xmlns:conv="using:LuciaMemberApp.Converters"
+             x:Class="LuciaMemberApp.Views.UsageView"
+             x:DataType="vm:UsageViewModel">
+  <ScrollViewer IsVisible="{Binding HasReport}">
+    <StackPanel Spacing="20" MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,12,0">
+      <Border Classes="card" Padding="0">
+        <StackPanel>
+          <Grid ColumnDefinitions="120,*" ColumnSpacing="16" Margin="20,16">
+            <TextBlock Classes="label" Text="TODAY" VerticalAlignment="Top" Margin="0,3,0,0" />
+            <StackPanel Grid.Column="1" Spacing="8">
+              <TextBlock>
+                <Run Text="{Binding TodayCost}" FontFamily="{DynamicResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Light}" />
+                <Run Text=" " />
+                <Run Text="{Binding TodayLimit}" Foreground="{DynamicResource Fog}" />
+              </TextBlock>
+              <ProgressBar Value="{Binding TodayFraction}" Maximum="1" IsVisible="{Binding HasDailyBudget}" Classes.over="{Binding TodayOver}" />
+              <TextBlock Classes="muted small" Text="{Binding TodayDetail}" />
+            </StackPanel>
+          </Grid>
+          <Border Height="1" Background="{DynamicResource Stone}" />
+          <Grid ColumnDefinitions="120,*" ColumnSpacing="16" Margin="20,16">
+            <TextBlock Classes="label" Text="THIS MONTH" VerticalAlignment="Top" Margin="0,3,0,0" />
+            <StackPanel Grid.Column="1" Spacing="8">
+              <TextBlock>
+                <Run Text="{Binding MonthCost}" FontFamily="{DynamicResource DisplayFont}" FontSize="20" FontWeight="SemiBold" Foreground="{DynamicResource Light}" />
+                <Run Text=" " />
+                <Run Text="{Binding MonthLimit}" Foreground="{DynamicResource Fog}" />
+              </TextBlock>
+              <ProgressBar Value="{Binding MonthFraction}" Maximum="1" IsVisible="{Binding HasMonthlyBudget}" Classes.over="{Binding MonthOver}" />
+              <TextBlock Classes="muted small" Text="{Binding MonthDetail}" />
+            </StackPanel>
+          </Grid>
+        </StackPanel>
+      </Border>
+
+      <StackPanel Spacing="10">
+        <TextBlock Classes="strong" Text="Recent calls" />
+        <TextBlock Classes="muted" Text="No model calls yet." IsVisible="{Binding !HasRecent}" />
+        <Border Classes="card" Padding="0" IsVisible="{Binding HasRecent}">
+          <StackPanel Grid.IsSharedSizeScope="True">
+            <Grid Margin="20,10" ColumnSpacing="16">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition SharedSizeGroup="When" Width="140" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition SharedSizeGroup="Tokens" Width="120" />
+                <ColumnDefinition SharedSizeGroup="Cost" Width="80" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Classes="label" Text="WHEN" />
+              <TextBlock Grid.Column="1" Classes="label" Text="MODEL" />
+              <TextBlock Grid.Column="2" Classes="label" Text="TOKENS" HorizontalAlignment="Right" />
+              <TextBlock Grid.Column="3" Classes="label" Text="COST" HorizontalAlignment="Right" />
+            </Grid>
+            <ItemsControl ItemsSource="{Binding Recent}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="m:UsageRecord">
+                  <Border BorderBrush="{DynamicResource Stone}" BorderThickness="0,1,0,0" Padding="20,10">
+                    <Grid ColumnSpacing="16">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition SharedSizeGroup="When" Width="140" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition SharedSizeGroup="Tokens" Width="120" />
+                        <ColumnDefinition SharedSizeGroup="Cost" Width="80" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Classes="secondary" Text="{Binding Timestamp, Converter={x:Static conv:RelativeTimeConverter.Instance}}" />
+                      <TextBlock Grid.Column="1" Classes="mono" Text="{Binding Model}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                      <TextBlock Grid.Column="2" Classes="secondary" HorizontalAlignment="Right">
+                        <Run Text="{Binding InputTokens, StringFormat='{}{0:N0}'}" />
+                        <Run Text=" / " Foreground="{DynamicResource Dust}" />
+                        <Run Text="{Binding OutputTokens, StringFormat='{}{0:N0}'}" />
+                      </TextBlock>
+                      <TextBlock Grid.Column="3" HorizontalAlignment="Right" Text="{Binding CostUsd, StringFormat='{}${0:0.0000}'}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Border>
+        <TextBlock Classes="muted small" Text="Tokens are input / output. Costs are estimates from your administrator's provider prices." TextWrapping="Wrap" />
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

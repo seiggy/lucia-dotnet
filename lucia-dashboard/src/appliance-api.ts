@@ -295,6 +295,20 @@ export async function updateApplianceTelemetry(
   }))
 }
 
+export async function fetchApplianceTimeZone(): Promise<string> {
+  return requireString(requireRecord(await request('/time-zone'), 'time zone'), 'timeZone')
+}
+
+/** Sets the Jetson's time zone. Lucia restarts afterward to apply it. */
+export async function updateApplianceTimeZone(timeZone: string): Promise<string> {
+  const body = await request('/time-zone', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ timeZone }),
+  })
+  return requireString(requireRecord(body, 'time zone'), 'timeZone')
+}
+
 export async function checkApplianceUpdates(): Promise<ApplianceUpdateStatus> {
   return parseUpdates(await request('/updates'))
 }

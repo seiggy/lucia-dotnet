@@ -40,6 +40,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
+mkdir -p "$work_dir/zoneinfo/America" "$work_dir/zoneinfo/Etc"
+printf 'TZif' > "$work_dir/zoneinfo/America/New_York"
+printf 'TZif' > "$work_dir/zoneinfo/Etc/UTC"
+ln -s ../usr/share/zoneinfo/Etc/UTC "$work_dir/localtime"
+# Fake timedatectl: relinks the test localtime the way the real one does.
+cat > "$work_dir/timedatectl" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+[[ "$1" == set-timezone ]]
+printf '%s\n' "$*" >> "$LUCIA_TEST_TIMEDATECTL_LOG"
+ln -sfn "../usr/share/zoneinfo/$2" "$LUCIA_LOCALTIME_PATH"
+EOF
+chmod +x "$work_dir/timedatectl"
+
 cat > "$work_dir/systemctl" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
@@ -200,6 +214,10 @@ LUCIA_REBOOT_REQUIRED_PATH="$reboot_required" \
 LUCIA_TELEMETRY_ENV_PATH="$telemetry_environment" \
 LUCIA_AGENTHOST_ENV_PATH="$agenthost_environment" \
 LUCIA_SYSTEMCTL_PATH="$work_dir/systemctl" \
+LUCIA_TIMEDATECTL_PATH="$work_dir/timedatectl" \
+LUCIA_LOCALTIME_PATH="$work_dir/localtime" \
+LUCIA_ZONEINFO_DIRECTORY="$work_dir/zoneinfo" \
+LUCIA_TEST_TIMEDATECTL_LOG="$work_dir/timedatectl.log" \
 LUCIA_UPDATE_PATH="$work_dir/lucia-update" \
 LUCIA_ROOTFS_AB_CHECK_PATH="$work_dir/rootfs-check" \
 LUCIA_TEST_DISABLE_AB="$work_dir/disable-ab" \
@@ -659,6 +677,30 @@ grep -q 'OS rollback is not available.' "$work_dir/response.json"
 
 echo "PASS: external OS validation state is reflected without stale rollback"
 
+[[ "$(curl --silent --unix-socket "$socket_path" http://localhost/v1/time-zone)" == '{"timeZone":"Etc/UTC"}' ]]
+for bad in '../../etc/passwd' 'America/Nowhere' ''; do
+    status="$(
+        curl --silent --output "$work_dir/response.json" --write-out '%{http_code}' \
+            --unix-socket "$socket_path" \
+            --header 'Content-Type: application/json' \
+            --request PUT --data "{\"timeZone\":\"$bad\"}" \
+            http://localhost/v1/time-zone
+    )"
+    [[ "$status" == "400" ]]
+done
+[[ ! -e "$work_dir/timedatectl.log" ]]
+status="$(
+    curl --silent --output "$work_dir/response.json" --write-out '%{http_code}' \
+        --unix-socket "$socket_path" \
+        --header 'Content-Type: application/json' \
+        --request PUT --data '{"timeZone":"America/New_York"}' \
+        http://localhost/v1/time-zone
+)"
+[[ "$status" == "200" ]]
+grep -q '"timeZone":"America/New_York"' "$work_dir/response.json"
+grep -qx 'set-timezone America/New_York' "$work_dir/timedatectl.log"
+
+echo "PASS: time zone changes only to an installed zone"
 status="$(
     curl --silent --output "$work_dir/response.json" --write-out '%{http_code}' \
         --unix-socket "$socket_path" \

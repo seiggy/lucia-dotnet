@@ -6,6 +6,8 @@ using lucia.AgentHost.Apis;
 using lucia.AgentHost.Auth;
 using lucia.Agents.Abstractions;
 using lucia.Agents.Auth;
+using lucia.Agents.Configuration;
+using lucia.Agents.Configuration.UserConfiguration;
 using lucia.Agents.Family;
 using lucia.Agents.Services;
 using lucia.Data.InMemory;
@@ -166,6 +168,14 @@ public sealed class FamilyHttpFlowTests : IAsyncLifetime
         Assert.Equal("Private question", alexTurn.GetProperty("userMessage").GetString());
         Assert.Equal(HttpStatusCode.NotFound, (await sam.GetAsync("/api/me/sessions/missing")).StatusCode);
 
+        Assert.Equal(HttpStatusCode.NoContent, (await sam.PostAsync("/api/me/sessions/c2/archive", null)).StatusCode);
+        Assert.Equal(["c1"], (await sam.GetFromJsonAsync<JsonElement>("/api/me/sessions")).EnumerateArray().Select(s => s.GetProperty("conversationId").GetString()));
+        Assert.Equal(["c2"], (await sam.GetFromJsonAsync<JsonElement>("/api/me/sessions?archived=true")).EnumerateArray().Select(s => s.GetProperty("conversationId").GetString()));
+        Assert.Equal(2, (await sam.GetFromJsonAsync<JsonElement>("/api/me/sessions/c1")).GetArrayLength());
+        Assert.Equal(HttpStatusCode.NotFound, (await alex.PostAsync("/api/me/sessions/c2/archive", null)).StatusCode);
+        Assert.Equal(HttpStatusCode.NoContent, (await sam.DeleteAsync("/api/me/sessions/c2/archive")).StatusCode);
+        Assert.Equal(2, (await sam.GetFromJsonAsync<JsonElement>("/api/me/sessions")).GetArrayLength());
+
         var members = _app.Services.GetRequiredService<IFamilyMemberStore>();
         await members.LinkIdentityAsync(new MemberIdentityLink { MemberId = samId, Kind = MemberIdentityKind.SpeakerProfile, Subject = "profile-sam" });
         await members.LinkIdentityAsync(new MemberIdentityLink { MemberId = alexId, Kind = MemberIdentityKind.SpeakerProfile, Subject = "profile-alex" });
@@ -181,6 +191,31 @@ public sealed class FamilyHttpFlowTests : IAsyncLifetime
         Assert.Equal("1234", await memory.RetrieveAsync("profile-alex", "gate_code"));
         Assert.Equal(HttpStatusCode.NoContent, (await sam.DeleteAsync("/api/me/knowledge/profile-sam/favorite_drink")).StatusCode);
         Assert.Empty((await sam.GetFromJsonAsync<JsonElement>("/api/me/knowledge")).EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Members_SeeOnlyTheModelsTheyMayUse()
+    {
+        using var admin = Client(_adminKey);
+        var samId = await CreateMemberAsync(admin, "Sam", FamilyRole.Adult);
+        using var sam = Client(await PairAsync(admin, samId, "Sam's laptop"));
+        var members = _app.Services.GetRequiredService<IFamilyMemberStore>();
+        var member = (await members.GetAsync(samId))!;
+        member.LlmControls = new MemberLlmControls { AllowedProviderIds = ["local", "cloud"], PreferredProviderId = "cloud" };
+        await members.UpsertAsync(member);
+        var providers = _app.Services.GetRequiredService<IModelProviderRepository>();
+        A.CallTo(() => providers.GetEnabledProvidersAsync(A<CancellationToken>._)).Returns(new List<ModelProvider>
+        {
+            new() { Id = "local", Name = "Local", ModelName = "qwen3:8b" },
+            new() { Id = "cloud", Name = "Cloud", ModelName = "gpt-5" },
+            new() { Id = "other", Name = "Other", ModelName = "x" },
+            new() { Id = "embed", Name = "Embed", ModelName = "e", Purpose = ModelPurpose.Embedding },
+        });
+
+        var models = (await sam.GetFromJsonAsync<JsonElement>("/api/me/models")).EnumerateArray().ToList();
+
+        Assert.Equal(["local", "cloud"], models.Select(m => m.GetProperty("id").GetString()));
+        Assert.True(models[1].GetProperty("isDefault").GetBoolean());
     }
 
     [Fact]
@@ -210,3 +245,4 @@ public sealed class FamilyHttpFlowTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.BadRequest, (await _anonymous.PostAsJsonAsync("/api/pairing/redeem", new { code })).StatusCode);
     }
 }
+

@@ -1,0 +1,97 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <!-- Lucia Observatory tokens (lucia-dashboard/src/index.css), remapped per theme variant. -->
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="Void" Color="#0d0c0a" />
+      <SolidColorBrush x:Key="Obsidian" Color="#12110f" />
+      <SolidColorBrush x:Key="Charcoal" Color="#171512" />
+      <SolidColorBrush x:Key="Basalt" Color="#1a1816" />
+      <SolidColorBrush x:Key="SlateWarm" Color="#242220" />
+      <SolidColorBrush x:Key="Stone" Color="#2e2b28" />
+      <SolidColorBrush x:Key="Ash" Color="#3d3935" />
+      <SolidColorBrush x:Key="Dust" Color="#918b84" />
+      <SolidColorBrush x:Key="Fog" Color="#b0aaa3" />
+      <SolidColorBrush x:Key="Mist" Color="#c5c0b9" />
+      <SolidColorBrush x:Key="Cloud" Color="#ddd8d1" />
+      <SolidColorBrush x:Key="Light" Color="#ece8e2" />
+      <SolidColorBrush x:Key="Bright" Color="#f5f2ee" />
+      <SolidColorBrush x:Key="Amber" Color="#e2a84b" />
+      <SolidColorBrush x:Key="AmberDim" Color="#c4923f" />
+      <SolidColorBrush x:Key="AmberGlow" Color="#c49030" />
+      <SolidColorBrush x:Key="AmberPale" Color="#f5deb3" />
+      <SolidColorBrush x:Key="Rose" Color="#d4756b" />
+      <SolidColorBrush x:Key="Sage" Color="#7dab8c" />
+      <SolidColorBrush x:Key="Ember" Color="#c45a4a" />
+      <SolidColorBrush x:Key="Info" Color="#60a5fa" />
+      <SolidColorBrush x:Key="OnAccent" Color="#17130d" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="#1a1816" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#1a1816" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#1a1816" />
+      <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#1a1816" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#2e2b28" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#3d3935" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#e2a84b" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="#ece8e2" />
+      <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#ece8e2" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#ece8e2" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#918b84" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#918b84" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#918b84" />
+      <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#c4923f" />
+      <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#3d3935" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#918b84" />
+      <Color x:Key="SystemAccentColor">#e2a84b</Color>
+      <SolidColorBrush x:Key="AmberSoft" Color="#e2a84b" Opacity="0.08" />
+      <SolidColorBrush x:Key="RoseSoft" Color="#d4756b" Opacity="0.10" />
+      <SolidColorBrush x:Key="SageSoft" Color="#7dab8c" Opacity="0.12" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="Void" Color="#f1f2ef" />
+      <SolidColorBrush x:Key="Obsidian" Color="#fbfcfa" />
+      <SolidColorBrush x:Key="Charcoal" Color="#ffffff" />
+      <SolidColorBrush x:Key="Basalt" Color="#f5f6f3" />
+      <SolidColorBrush x:Key="SlateWarm" Color="#eaede8" />
+      <SolidColorBrush x:Key="Stone" Color="#d1d5ce" />
+      <SolidColorBrush x:Key="Ash" Color="#b4bab1" />
+      <SolidColorBrush x:Key="Dust" Color="#626861" />
+      <SolidColorBrush x:Key="Fog" Color="#484e48" />
+      <SolidColorBrush x:Key="Mist" Color="#383e38" />
+      <SolidColorBrush x:Key="Cloud" Color="#292e29" />
+      <SolidColorBrush x:Key="Light" Color="#1c211c" />
+      <SolidColorBrush x:Key="Bright" Color="#111511" />
+      <SolidColorBrush x:Key="Amber" Color="#8c5b0f" />
+      <SolidColorBrush x:Key="AmberDim" Color="#724808" />
+      <SolidColorBrush x:Key="AmberGlow" Color="#714806" />
+      <SolidColorBrush x:Key="AmberPale" Color="#fff1cf" />
+      <SolidColorBrush x:Key="Rose" Color="#a13f3a" />
+      <SolidColorBrush x:Key="Sage" Color="#397151" />
+      <SolidColorBrush x:Key="Ember" Color="#b42318" />
+      <SolidColorBrush x:Key="Info" Color="#2563eb" />
+      <SolidColorBrush x:Key="OnAccent" Color="#fffdf9" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="#f5f6f3" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="#f5f6f3" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="#f5f6f3" />
+      <SolidColorBrush x:Key="TextControlBackgroundDisabled" Color="#f5f6f3" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="#d1d5ce" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="#b4bab1" />
+      <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="#8c5b0f" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="#1c211c" />
+      <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="#1c211c" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="#1c211c" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="#626861" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="#626861" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="#626861" />
+      <SolidColorBrush x:Key="TextControlSelectionHighlightColor" Color="#724808" />
+      <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#b4bab1" />
+      <SolidColorBrush x:Key="ScrollBarThumbFillPointerOver" Color="#626861" />
+      <Color x:Key="SystemAccentColor">#8c5b0f</Color>
+      <SolidColorBrush x:Key="AmberSoft" Color="#8c5b0f" Opacity="0.08" />
+      <SolidColorBrush x:Key="RoseSoft" Color="#a13f3a" Opacity="0.08" />
+      <SolidColorBrush x:Key="SageSoft" Color="#397151" Opacity="0.10" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+
+  <FontFamily x:Key="DisplayFont">avares://LuciaMemberApp/Assets/Fonts#Outfit</FontFamily>
+  <FontFamily x:Key="BodyFont">avares://LuciaMemberApp/Assets/Fonts#DM Sans</FontFamily>
+</ResourceDictionary>
+

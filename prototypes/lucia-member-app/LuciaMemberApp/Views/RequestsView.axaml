@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:conv="using:LuciaMemberApp.Converters"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             x:Class="LuciaMemberApp.Views.RequestsView"
+             x:DataType="vm:RequestsViewModel">
+  <Panel>
+    <StackPanel IsVisible="{Binding IsEmpty}" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
+      <c:LucideIcon Data="{StaticResource IconListChecks}" Width="28" Height="28" Foreground="{DynamicResource Dust}" HorizontalAlignment="Center" />
+      <TextBlock Classes="strong" Text="No requests yet" HorizontalAlignment="Center" />
+      <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap"
+                 Text="When you ask for something that needs a guardian's OK, you can follow it here." />
+    </StackPanel>
+
+    <ScrollViewer IsVisible="{Binding !IsEmpty}">
+      <Border Classes="card" Padding="0" MaxWidth="820" HorizontalAlignment="Left" Margin="0,0,12,0">
+        <ItemsControl ItemsSource="{Binding Items}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ActionItemViewModel">
+              <Border BorderBrush="{DynamicResource Stone}" BorderThickness="0,0,0,1" Padding="20,14">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="strong" Text="{Binding Action}" />
+                    <TextBlock Classes="mono secondary" Text="{Binding Details}" IsVisible="{Binding HasDetails}" TextWrapping="Wrap" />
+                    <TextBlock Classes="muted small" Text="{Binding CreatedAt, Converter={x:Static conv:RelativeTimeConverter.Instance}, StringFormat='Asked {0}'}" />
+                  </StackPanel>
+                  <Border Grid.Column="1" Classes="pill" Classes.pending="{Binding IsPending}"
+                          Classes.positive="{Binding IsPositive}" Classes.negative="{Binding IsNegative}">
+                    <TextBlock Text="{Binding StatusText}" />
+                  </Border>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

@@ -105,6 +105,24 @@ def replace_recovery_password(shadow_path: pathlib.Path, password_hash: object) 
     write_atomic(shadow_path, "\n".join(updated_lines) + "\n")
 
 
+def apply_time_zone(target_root: pathlib.Path, time_zone: str) -> str:
+    """Points /etc/localtime at the zone and writes /etc/timezone, as timedatectl does.
+    Falls back to Etc/UTC when the installed OS doesn't have the zone."""
+    zoneinfo = target_root / "usr" / "share" / "zoneinfo"
+    if (
+        re.fullmatch(r"[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)*", time_zone) is None
+        or not (zoneinfo / time_zone).is_file()
+    ):
+        print(f"Time zone {time_zone!r} is not installed; using Etc/UTC", file=sys.stderr)
+        time_zone = "Etc/UTC"
+    localtime = target_root / "etc" / "localtime"
+    if localtime.is_symlink() or localtime.exists():
+        localtime.unlink()
+    os.symlink(f"/usr/share/zoneinfo/{time_zone}", localtime)
+    write_atomic(target_root / "etc" / "timezone", f"{time_zone}\n", mode=0o644)
+    return time_zone
+
+
 def replace_hostname(hosts_path: pathlib.Path, hostname: str) -> None:
     lines = hosts_path.read_text(encoding="utf-8").splitlines()
     updated_lines: list[str] = []
@@ -363,6 +381,7 @@ def provision(
     replace_recovery_password(target_root / "etc" / "shadow", password_hash)
     write_atomic(target_root / "etc" / "hostname", f"{hostname}\n")
     replace_hostname(target_root / "etc" / "hosts", hostname)
+    apply_time_zone(target_root, str(provisioning.get("timeZone") or "Etc/UTC"))
     install_tls_material(target_root, certificate_path, key_path)
 
     if wifi is not None:
@@ -423,10 +442,11 @@ def seed_dashboard_key(
 def complete_provisioning(
     state_directory: pathlib.Path,
     hostname: str,
+    time_zone: str = "Etc/UTC",
 ) -> None:
     write_atomic(
         state_directory / "provision.state",
-        f"status=provisioned\nhostname={hostname}\n",
+        f"status=provisioned\nhostname={hostname}\ntime_zone={time_zone}\n",
         mode=0o600,
     )
     os.sync()
@@ -544,7 +564,7 @@ def main() -> None:
                 pathlib.Path(configured_data_root),
                 dashboard_key,
             )
-        complete_provisioning(state_directory, str(provisioning["hostname"]))
+        complete_provisioning(state_directory, str(provisioning["hostname"]), str(provisioning.get("timeZone") or "Etc/UTC"))
         return
 
     target_root = pathlib.Path("/mnt/lucia-target")
@@ -604,7 +624,7 @@ def main() -> None:
         seed_dashboard_key(target_data_root, dashboard_key)
     finally:
         subprocess.run(["umount", str(target_data_root)], check=True)
-    complete_provisioning(state_directory, str(provisioning["hostname"]))
+    complete_provisioning(state_directory, str(provisioning["hostname"]), str(provisioning.get("timeZone") or "Etc/UTC"))
 
 
 if __name__ == "__main__":

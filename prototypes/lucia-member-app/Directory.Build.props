@@ -1,0 +1,7 @@
+<Project>
+  <!-- Prototype: isolated from the repo's net10.0 build settings. -->
+  <PropertyGroup>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+</Project>

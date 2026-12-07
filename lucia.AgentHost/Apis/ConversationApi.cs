@@ -7,6 +7,7 @@ using lucia.AgentHost.Conversation.Models;
 using lucia.AgentHost.DeviceTools;
 using lucia.Agents.Harness;
 using lucia.Agents.Auth;
+using lucia.Agents.Family;
 using lucia.Agents.Orchestration;
 using lucia.Wyoming.CommandRouting;
 
@@ -139,6 +140,11 @@ public static partial class ConversationApi
         }
 
         var memberId = httpContext.User.FindFirst(LuciaClaims.MemberId)?.Value;
+        // The member's model choice flows with the request (and into a device run); the model
+        // client applies it only if their controls allow that provider.
+        using var modelChoice = isMemberApp && request.ModelProviderId is { Length: > 0 } chosen
+            ? MemberModelSelection.Begin(chosen)
+            : null;
         if (isMemberApp && memberId is not null && request.Device is { Tools.Count: > 0 } device)
         {
             if (device.Tools.Count > MaxDeviceTools || device.Tools.Any(tool => !DeviceToolName().IsMatch(tool.Name)))
@@ -283,4 +289,5 @@ public static partial class ConversationApi
         await httpContext.Response.Body.FlushAsync(ct).ConfigureAwait(false);
     }
 }
+
 

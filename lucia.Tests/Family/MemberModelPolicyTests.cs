@@ -18,6 +18,18 @@ public sealed class MemberModelPolicyTests
         Assert.Equal(expected, MemberModelPolicy.SelectProvider(controls, current));
     }
 
+    [Theory]
+    [InlineData(new string[0], "local", "cloud", "fast", "fast")]
+    [InlineData(new[] { "local", "fast" }, "local", "cloud", "fast", "fast")]
+    [InlineData(new[] { "local" }, null, "cloud", "fast", "local")]
+    [InlineData(new string[0], null, "fast", "fast", null)]
+    public void SelectProvider_UsesTheMembersChoice_OnlyWhenAllowed(string[] allowed, string? preferred, string current, string requested, string? expected)
+    {
+        var controls = new MemberLlmControls { AllowedProviderIds = [.. allowed], PreferredProviderId = preferred };
+
+        Assert.Equal(expected, MemberModelPolicy.SelectProvider(controls, current, requested));
+    }
+
     [Fact]
     public void RequiresManagedModels_WhenAnyModelOrBudgetControlIsSet()
     {

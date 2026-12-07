@@ -1,0 +1,67 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             x:Class="LuciaMemberApp.Views.SignInView"
+             x:DataType="vm:SignInViewModel">
+  <ScrollViewer>
+    <Border Width="420" Margin="24,48" VerticalAlignment="Center" HorizontalAlignment="Center"
+            Background="{DynamicResource Charcoal}" BorderBrush="{DynamicResource Stone}" BorderThickness="1"
+            CornerRadius="16" Padding="32"
+            BoxShadow="0 8 32 -12 #33000000">
+      <StackPanel Spacing="20">
+        <StackPanel Spacing="10">
+          <Image Source="/Assets/lucia.png" Width="56" Height="56" HorizontalAlignment="Left" Margin="-6,0,0,0" />
+          <TextBlock Classes="h1" Text="Sign in to Lucia" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap"
+                     Text="Ask an administrator for a pairing code. They make one under Family, on your Devices &amp; sign-in tab." />
+        </StackPanel>
+
+        <StackPanel Spacing="14">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="Server" />
+            <TextBox Text="{Binding Server}" PlaceholderText="http://lucia.local:7233" />
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="Pairing code" />
+            <TextBox Text="{Binding Code}" PlaceholderText="Code, or paste the lucia://pair link" />
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="Device name" />
+            <TextBox Text="{Binding DeviceName}" MaxLength="64" />
+            <TextBlock Classes="muted small" Text="Shown to your administrator so they can tell your devices apart." TextWrapping="Wrap" />
+          </StackPanel>
+        </StackPanel>
+
+        <Border Classes="alert" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding Error}" />
+        </Border>
+
+        <StackPanel Spacing="10">
+          <Button Theme="{StaticResource PrimaryButton}" Command="{Binding PairCommand}" HorizontalAlignment="Stretch" IsDefault="True">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <TextBlock Text="Pair this device" />
+              <c:LucideIcon Data="{StaticResource IconArrowRight}" Width="16" Height="16" />
+            </StackPanel>
+          </Button>
+          <Grid ColumnDefinitions="*,Auto,*" Margin="0,4">
+            <Border Height="1" Background="{DynamicResource Stone}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Classes="muted small" Text="or" Margin="12,0" />
+            <Border Grid.Column="2" Height="1" Background="{DynamicResource Stone}" VerticalAlignment="Center" />
+          </Grid>
+          <Button Theme="{StaticResource SecondaryButton}" Command="{Binding SingleSignOnCommand}" HorizontalAlignment="Stretch">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:LucideIcon Data="{StaticResource IconKey}" Width="16" Height="16" />
+              <TextBlock Text="Sign in with single sign-on" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsBusy}" HorizontalAlignment="Center">
+          <ProgressBar IsIndeterminate="True" Width="48" MinWidth="48" />
+          <TextBlock Classes="secondary small" Text="{Binding Status}" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </ScrollViewer>
+</UserControl>

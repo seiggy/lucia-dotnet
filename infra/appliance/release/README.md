@@ -72,6 +72,13 @@ the appliance physically controlled during setup.
 The temporary installer host runs as root and invokes `lucia-installer-control`
 directly. Its image does not include or require an installer sudoers rule.
 
+The setup page asks for the appliance's time zone and fills in the browser's.
+Lucia uses it for quiet hours, schedules, and daily and monthly usage limits.
+The installer links `/etc/localtime` to that zone in both OS slots. An unknown
+zone, or none from an older setup page, falls back to `Etc/UTC`. Administrators
+can change it later under **Appliance → Time zone**; the root-owned manager runs
+`timedatectl` and Lucia restarts to apply it.
+
 The Wi-Fi scan lists detected network names without filtering their security
 type. You can also enter a network name when the scan is empty. Leave the field
 blank to use Ethernet only. Listing a network does not add support for its
@@ -193,7 +200,7 @@ OS updates stream the selected root filesystem image directly to the inactive
 `APP` or `APP_b` partition. Lucia selects OS slots with GRUB, not with NVIDIA's
 firmware RootFS A/B setting, so stock Jetson Orin Nano firmware works and no
 USB recovery flash or capsule is needed. Before switching slots, the updater
-restores the device hostname, machine ID, recovery password hash, provisioned
+restores the device hostname, time zone, machine ID, recovery password hash, provisioned
 Wi-Fi connection, SSH host keys, the recovery account's `authorized_keys`,
 the `/boot/efi` mount, and whether the telemetry collector and Redis exporter
 are enabled in the new root filesystem.

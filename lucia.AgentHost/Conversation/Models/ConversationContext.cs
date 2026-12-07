@@ -10,7 +10,10 @@ namespace lucia.AgentHost.Conversation.Models;
 public sealed record ConversationContext
 {
     [JsonPropertyName("timestamp")]
-    public DateTimeOffset Timestamp { get; init; } = DateTimeOffset.UtcNow;
+    /// <summary>
+    /// When the user spoke or typed, in their local time. Without one, the server's local time is used.
+    /// </summary>
+    public DateTimeOffset Timestamp { get; init; } = DateTimeOffset.Now;
 
     [JsonPropertyName("conversationId")]
     public string? ConversationId { get; init; }
@@ -64,3 +67,4 @@ public sealed record ConversationContext
     [JsonPropertyName("location")]
     public string? Location { get; init; }
 }
+

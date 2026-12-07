@@ -18,6 +18,7 @@ export type InstallerStage =
 export interface InstallerStatus {
   phase: InstallerPhase
   hostname?: string
+  timeZone?: string
   stage?: InstallerStage
   bytesWritten?: number
   totalBytes?: number
@@ -47,6 +48,8 @@ export interface InstallerConfiguration {
   deviceId: string
   eraseConfirmation: string
   hostname: string
+  /** IANA zone, like America/New_York. The appliance uses Etc/UTC when omitted. */
+  timeZone?: string
   recoveryPassword: string
   wifi: {
     ssid: string
@@ -93,6 +96,9 @@ function parseStatus(value: unknown): InstallerStatus {
   if (value.hostname !== undefined && typeof value.hostname !== 'string') {
     throw new Error('The installer returned an invalid hostname.')
   }
+  if (value.timeZone !== undefined && typeof value.timeZone !== 'string') {
+    throw new Error('The installer returned an invalid time zone.')
+  }
   if (value.canRetryNetwork !== undefined && typeof value.canRetryNetwork !== 'boolean') {
     throw new Error('The installer returned an invalid retry state.')
   }
@@ -108,6 +114,7 @@ function parseStatus(value: unknown): InstallerStatus {
   return {
     phase: value.phase,
     hostname: value.hostname,
+    timeZone: value.timeZone,
     stage: value.stage,
     bytesWritten: value.bytesWritten,
     totalBytes: value.totalBytes,

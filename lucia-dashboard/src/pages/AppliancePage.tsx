@@ -6,6 +6,7 @@ import {
   Cpu,
   ExternalLink,
   HardDrive,
+  Clock,
   Loader2,
   Power,
   RefreshCw,
@@ -15,10 +16,13 @@ import {
 } from 'lucide-react'
 import ConfirmDialog from '../components/ConfirmDialog'
 import ToggleSwitch from '../components/ToggleSwitch'
+import { browserTimeZone, isKnownTimeZone, TIME_ZONES } from '../time-zones'
 import {
   checkApplianceUpdates,
   fetchApplianceStatus,
   fetchApplianceTelemetry,
+  fetchApplianceTimeZone,
+  updateApplianceTimeZone,
   fetchApplianceUpdateOperation,
   installApplianceUpdate,
   rebootAppliance,
@@ -432,6 +436,12 @@ export default function AppliancePage() {
         />
       )}
 
+      <TimeZonePanel
+        busy={isUpdateBusy}
+        onSaved={(zone) => setNotice(`Time zone set to ${zone}. Lucia is restarting to apply it; this page reconnects on its own.`)}
+        onError={setError}
+      />
+
       <section className="flex flex-col gap-4 rounded-2xl border border-rose/25 bg-rose/5 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 className="font-display text-lg font-semibold text-light">Restart Jetson OS</h2>
@@ -742,6 +752,102 @@ function ServiceRow({
         </button>
       )}
     </div>
+  )
+}
+
+/** The Jetson's time zone. Quiet hours, schedules, and usage limits follow it. */
+function TimeZonePanel({
+  busy,
+  onSaved,
+  onError,
+}: {
+  busy: boolean
+  onSaved: (zone: string) => void
+  onError: (message: string) => void
+}) {
+  const [current, setCurrent] = useState<string | null>(null)
+  const [draft, setDraft] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchApplianceTimeZone()
+      .then((zone) => {
+        if (!cancelled) {
+          setCurrent(zone)
+          setDraft(zone)
+        }
+      })
+      .catch(() => {
+        // Older appliance managers have no time zone endpoint; hide the panel.
+      })
+    return () => { cancelled = true }
+  }, [])
+
+  if (current === null) return null
+
+  const valid = isKnownTimeZone(draft)
+  const browserZone = browserTimeZone()
+
+  async function handleSave() {
+    setSaving(true)
+    onError('')
+    try {
+      const saved = await updateApplianceTimeZone(draft)
+      setCurrent(saved)
+      setDraft(saved)
+      onSaved(saved)
+    } catch (saveError: unknown) {
+      onError(saveError instanceof Error ? saveError.message : 'The time zone could not be changed.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <section className="rounded-2xl border border-stone bg-charcoal">
+      <div className="border-b border-stone p-5">
+        <h2 className="font-display text-xl font-semibold text-light">Time zone</h2>
+        <p className="mt-1 text-sm text-fog">
+          Quiet hours, schedules, and daily and monthly usage limits follow this zone. Saving restarts Lucia.
+        </p>
+      </div>
+      <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-end">
+        <label className="flex-1">
+          <span className="mb-2 block text-sm font-medium text-light">Zone</span>
+          <input
+            list="appliance-time-zones"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value.trim())}
+            disabled={busy || saving}
+            autoComplete="off"
+            spellCheck={false}
+            aria-invalid={!valid}
+            className={inputStyle}
+          />
+          <datalist id="appliance-time-zones">
+            {TIME_ZONES.map((zone) => <option key={zone} value={zone} />)}
+          </datalist>
+        </label>
+        {browserZone !== draft && (
+          <button type="button" onClick={() => setDraft(browserZone)} disabled={busy || saving} className={secondaryButton}>
+            Use {browserZone}
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={busy || saving || !valid || draft === current}
+          className={primaryButton}
+        >
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Clock className="h-4 w-4" />}
+          {saving ? 'Applying...' : 'Save time zone'}
+        </button>
+      </div>
+      {!valid && (
+        <p className="px-5 pb-5 text-sm text-rose">Choose a time zone from the list, like America/New_York.</p>
+      )}
+    </section>
   )
 }
 

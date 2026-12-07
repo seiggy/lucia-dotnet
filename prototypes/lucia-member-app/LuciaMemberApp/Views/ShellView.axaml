@@ -1,0 +1,178 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:conv="using:LuciaMemberApp.Converters"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             x:Class="LuciaMemberApp.Views.ShellView"
+             x:DataType="vm:ShellViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="ChatRow" x:DataType="vm:ConversationViewModel">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+        <StackPanel Spacing="1">
+          <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Classes.unread="{Binding HasUnread}" />
+          <Panel>
+            <TextBlock Classes="muted small" IsVisible="{Binding ShowTime}"
+                       Text="{Binding LastActiveAt, Converter={x:Static conv:RelativeTimeConverter.Instance}}" />
+            <TextBlock Classes="small" Foreground="{DynamicResource Amber}" Text="Lucia is working…" IsVisible="{Binding IsSending}" />
+            <TextBlock Classes="small" Foreground="{DynamicResource Amber}" Text="Waiting for your answer" IsVisible="{Binding ShowWaiting}" />
+          </Panel>
+        </StackPanel>
+        <Panel Grid.Column="1" VerticalAlignment="Center">
+          <Ellipse Classes="dot status" IsVisible="{Binding HasUnread}" ToolTip.Tip="New reply" />
+          <Ellipse Classes="dot working status" IsVisible="{Binding IsSending}" ToolTip.Tip="Lucia is working" />
+          <Button Classes="rowAction" Theme="{StaticResource GhostButton}" Padding="5"
+                  Command="{Binding $parent[UserControl].((vm:ShellViewModel)DataContext).ToggleArchiveCommand}" CommandParameter="{Binding}"
+                  ToolTip.Tip="{Binding ArchiveLabel}" AutomationProperties.Name="{Binding ArchiveLabel}">
+            <c:LucideIcon Data="{Binding ArchiveIcon}" Width="14" Height="14" />
+          </Button>
+        </Panel>
+      </Grid>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <!-- The archive button shows on hover, on the open chat, and on keyboard focus; status dots give way to it. -->
+    <Style Selector="Button.rowAction"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="ListBoxItem:pointerover Button.rowAction, ListBoxItem:selected Button.rowAction, ListBoxItem:focus-within Button.rowAction">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="ListBoxItem:pointerover Ellipse.status, ListBoxItem:selected Ellipse.status"><Setter Property="Opacity" Value="0" /></Style>
+  </UserControl.Styles>
+
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="Ctrl+N" Command="{Binding NewChatCommand}" />
+  </UserControl.KeyBindings>
+
+  <Grid ColumnDefinitions="272,*">
+    <!-- Rail: new chat, member pages, then recent chats by last activity -->
+    <Border Background="{DynamicResource Obsidian}" BorderBrush="{DynamicResource Stone}" BorderThickness="0,0,1,0">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Margin="10,16,10,0" Spacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="10" Margin="8,0,0,4">
+            <Image Source="/Assets/lucia.png" Width="30" Height="30" />
+            <TextBlock Text="Lucia" FontFamily="{DynamicResource DisplayFont}" FontSize="20" FontWeight="SemiBold"
+                       Foreground="{DynamicResource Light}" VerticalAlignment="Center" />
+          </StackPanel>
+
+          <Button Theme="{StaticResource SecondaryButton}" Command="{Binding NewChatCommand}" HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Left" Padding="12,9" CornerRadius="10" ToolTip.Tip="New chat (Ctrl+N)">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+              <c:LucideIcon Data="{StaticResource IconPlus}" />
+              <TextBlock Grid.Column="1" Text="New chat" FontWeight="SemiBold" Foreground="{DynamicResource Light}" VerticalAlignment="Center" />
+              <TextBlock Grid.Column="2" Classes="muted small" Text="Ctrl+N" VerticalAlignment="Center" />
+            </Grid>
+          </Button>
+
+          <ListBox ItemsSource="{Binding Pages}" SelectedItem="{Binding SelectedPage}" Background="Transparent"
+                   ItemContainerTheme="{StaticResource NavItem}" AutomationProperties.Name="Member pages">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem"><Setter Property="Padding" Value="12,8" /></Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:PageViewModel">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                  <c:LucideIcon Data="{Binding Icon}" Width="16" Height="16" />
+                  <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="Medium" VerticalAlignment="Center" />
+                  <Border Grid.Column="2" Classes="badge" IsVisible="{Binding HasBadge}">
+                    <TextBlock Text="{Binding Badge}" />
+                  </Border>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+
+          <Grid ColumnDefinitions="*,Auto" Margin="12,8,4,0">
+            <Panel VerticalAlignment="Center">
+              <TextBlock Classes="label" Text="RECENT" IsVisible="{Binding !ShowArchived}" />
+              <TextBlock Classes="label" Text="ARCHIVED" IsVisible="{Binding ShowArchived}" />
+            </Panel>
+            <ToggleButton Grid.Column="1" Theme="{StaticResource GhostToggle}" IsChecked="{Binding ShowArchived}"
+                          ToolTip.Tip="Show archived chats" AutomationProperties.Name="Show archived chats">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <c:LucideIcon Data="{StaticResource IconArchive}" Width="13" Height="13" />
+                <TextBlock Text="Archived" FontSize="11" />
+              </StackPanel>
+            </ToggleButton>
+          </Grid>
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="14" Margin="14,10,14,16">
+          <Border Height="1" Background="{DynamicResource Stone}" Margin="-14,0,-14,4" />
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10">
+            <Border Width="36" Height="36" CornerRadius="9999" Background="{DynamicResource AmberSoft}">
+              <TextBlock Text="{Binding MemberInitial}" Foreground="{DynamicResource Amber}" FontWeight="SemiBold"
+                         FontFamily="{DynamicResource DisplayFont}" FontSize="16"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center">
+              <TextBlock Classes="strong" Text="{Binding MemberName}" TextTrimming="CharacterEllipsis" />
+              <TextBlock Classes="muted small" Text="{Binding MemberDetail}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+            <Button Grid.Column="2" Theme="{StaticResource GhostButton}" Command="{Binding SignOutCommand}"
+                    ToolTip.Tip="Sign out of this device" AutomationProperties.Name="Sign out">
+              <c:LucideIcon Data="{StaticResource IconLogOut}" Width="16" Height="16" />
+            </Button>
+          </Grid>
+          <Border Background="{DynamicResource Basalt}" CornerRadius="8" Padding="4">
+            <UniformGrid Columns="3" AutomationProperties.Name="Theme">
+              <RadioButton Theme="{StaticResource Segment}" GroupName="theme" Command="{Binding SetThemeCommand}" CommandParameter="System"
+                           IsChecked="{Binding Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=System}"
+                           ToolTip.Tip="Follow your system setting">
+                <StackPanel Orientation="Horizontal" Spacing="5"><c:LucideIcon Data="{StaticResource IconMonitor}" Width="13" Height="13" /><TextBlock Text="System" FontSize="11" /></StackPanel>
+              </RadioButton>
+              <RadioButton Theme="{StaticResource Segment}" GroupName="theme" Command="{Binding SetThemeCommand}" CommandParameter="Light"
+                           IsChecked="{Binding Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Light}"
+                           ToolTip.Tip="Always light">
+                <StackPanel Orientation="Horizontal" Spacing="5"><c:LucideIcon Data="{StaticResource IconSun}" Width="13" Height="13" /><TextBlock Text="Light" FontSize="11" /></StackPanel>
+              </RadioButton>
+              <RadioButton Theme="{StaticResource Segment}" GroupName="theme" Command="{Binding SetThemeCommand}" CommandParameter="Dark"
+                           IsChecked="{Binding Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Dark}"
+                           ToolTip.Tip="Always dark">
+                <StackPanel Orientation="Horizontal" Spacing="5"><c:LucideIcon Data="{StaticResource IconMoon}" Width="13" Height="13" /><TextBlock Text="Dark" FontSize="11" /></StackPanel>
+              </RadioButton>
+            </UniformGrid>
+          </Border>
+        </StackPanel>
+
+        <Panel>
+          <TextBlock Classes="muted small" Margin="22,6,22,0" TextWrapping="Wrap" IsVisible="{Binding !HasConversations}"
+                     Text="Your chats from the last 7 days appear here." />
+          <ListBox ItemsSource="{Binding Conversations}" SelectedItem="{Binding SelectedConversation}" Background="Transparent"
+                   ItemContainerTheme="{StaticResource NavItem}" Margin="10,4,10,0" AutomationProperties.Name="Recent chats"
+                   ItemTemplate="{StaticResource ChatRow}" IsVisible="{Binding !ShowArchived}" />
+          <ListBox ItemsSource="{Binding ArchivedConversations}" SelectedItem="{Binding SelectedConversation}" Background="Transparent"
+                   ItemContainerTheme="{StaticResource NavItem}" Margin="10,4,10,0" AutomationProperties.Name="Archived chats"
+                   ItemTemplate="{StaticResource ChatRow}" IsVisible="{Binding ShowArchived}" />
+        </Panel>
+      </DockPanel>
+    </Border>
+
+    <!-- Main area: the open chat, or a member page -->
+    <ContentControl Grid.Column="1" Content="{Binding ActiveConversation}" IsVisible="{Binding IsConversationShown}" />
+
+    <Grid Grid.Column="1" RowDefinitions="Auto,*" IsVisible="{Binding IsPageShown}">
+      <Grid ColumnDefinitions="*,Auto" Margin="32,28,32,0">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h1" Text="{Binding SelectedPage.Title}" />
+          <TextBlock Classes="secondary" Text="{Binding SelectedPage.Description}" TextWrapping="Wrap" />
+        </StackPanel>
+        <Button Grid.Column="1" Theme="{StaticResource GhostButton}" VerticalAlignment="Top"
+                Command="{Binding SelectedPage.RefreshCommand}" ToolTip.Tip="Refresh" AutomationProperties.Name="Refresh">
+          <StackPanel Orientation="Horizontal" Spacing="6">
+            <c:LucideIcon Data="{StaticResource IconRefresh}" Width="16" Height="16" />
+            <TextBlock Text="Refresh" />
+          </StackPanel>
+        </Button>
+      </Grid>
+      <DockPanel Grid.Row="1" Margin="32,20,32,24">
+        <Border DockPanel.Dock="Top" Classes="alert" Margin="0,0,0,16"
+                IsVisible="{Binding SelectedPage.Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding SelectedPage.Error}" />
+        </Border>
+        <ContentControl Content="{Binding SelectedPage}" />
+      </DockPanel>
+    </Grid>
+  </Grid>
+</UserControl>
+
+

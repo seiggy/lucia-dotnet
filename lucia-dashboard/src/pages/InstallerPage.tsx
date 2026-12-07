@@ -28,6 +28,7 @@ import {
   startInstallation,
 } from '../installer-api'
 import { ThemeSelector } from '../theme/ThemeSelector'
+import { browserTimeZone, isKnownTimeZone, TIME_ZONES } from '../time-zones'
 import type {
   InstallerDisk,
   InstallerNetwork,
@@ -67,6 +68,7 @@ export default function InstallerPage() {
   const [selectedSsid, setSelectedSsid] = useState('')
   const [wifiPassword, setWifiPassword] = useState('')
   const [hostname, setHostname] = useState('lucia')
+  const [timeZone, setTimeZone] = useState(browserTimeZone)
   const [recoveryPassword, setRecoveryPassword] = useState('')
   const [recoveryPasswordConfirmation, setRecoveryPasswordConfirmation] = useState('')
   const [eraseConfirmation, setEraseConfirmation] = useState('')
@@ -132,6 +134,7 @@ export default function InstallerPage() {
         captureDashboardKey(status)
         setInstallerStatus(status)
         if (status.hostname) setHostname(status.hostname)
+        if (status.timeZone) setTimeZone(status.timeZone)
         if (status.phase !== 'waiting-for-configuration') {
           if (status.canRetryNetwork) {
             const availableNetworks = await fetchInstallerNetworks()
@@ -183,6 +186,7 @@ export default function InstallerPage() {
           captureDashboardKey(status)
           setInstallerStatus(status)
           if (status.hostname) setHostname(status.hostname)
+          if (status.timeZone) setTimeZone(status.timeZone)
         }
         if (status.phase === 'installed' || status.phase === 'failed') return
       } catch {
@@ -209,6 +213,7 @@ export default function InstallerPage() {
       captureDashboardKey(status)
       setInstallerStatus(status)
       if (status.hostname) setHostname(status.hostname)
+      if (status.timeZone) setTimeZone(status.timeZone)
       if (status.phase !== 'waiting-for-configuration') {
         if (status.canRetryNetwork) {
           setNetworks(await fetchInstallerNetworks())
@@ -241,6 +246,10 @@ export default function InstallerPage() {
       setError('Use lowercase letters, numbers, and hyphens for the Lucia name.')
       return
     }
+    if (!isKnownTimeZone(timeZone)) {
+      setError('Choose a time zone from the list, like America/New_York.')
+      return
+    }
     if (recoveryPassword.length < 12) {
       setError('Choose a recovery password with at least 12 characters.')
       return
@@ -262,6 +271,7 @@ export default function InstallerPage() {
         deviceId: selectedDisk.id,
         eraseConfirmation,
         hostname,
+        timeZone,
         recoveryPassword,
         wifi: selectedSsid
           ? { ssid: selectedSsid, passphrase: wifiPassword }
@@ -365,12 +375,14 @@ export default function InstallerPage() {
               selectedSsid={selectedSsid}
               wifiPassword={wifiPassword}
               hostname={hostname}
+              timeZone={timeZone}
               recoveryPassword={recoveryPassword}
               recoveryPasswordConfirmation={recoveryPasswordConfirmation}
               error={error}
               onSelectedSsidChange={setSelectedSsid}
               onWifiPasswordChange={setWifiPassword}
               onHostnameChange={setHostname}
+              onTimeZoneChange={setTimeZone}
               onRecoveryPasswordChange={setRecoveryPassword}
               onRecoveryPasswordConfirmationChange={setRecoveryPasswordConfirmation}
               onBack={() => setStep('storage')}
@@ -381,6 +393,7 @@ export default function InstallerPage() {
             <ReviewStep
               disk={selectedDisk}
               hostname={hostname}
+              timeZone={timeZone}
               selectedSsid={selectedSsid}
               eraseConfirmation={eraseConfirmation}
               busy={busy}
@@ -750,12 +763,14 @@ function IdentityStep({
   selectedSsid,
   wifiPassword,
   hostname,
+  timeZone,
   recoveryPassword,
   recoveryPasswordConfirmation,
   error,
   onSelectedSsidChange,
   onWifiPasswordChange,
   onHostnameChange,
+  onTimeZoneChange,
   onRecoveryPasswordChange,
   onRecoveryPasswordConfirmationChange,
   onBack,
@@ -765,12 +780,14 @@ function IdentityStep({
   selectedSsid: string
   wifiPassword: string
   hostname: string
+  timeZone: string
   recoveryPassword: string
   recoveryPasswordConfirmation: string
   error: string
   onSelectedSsidChange: (value: string) => void
   onWifiPasswordChange: (value: string) => void
   onHostnameChange: (value: string) => void
+  onTimeZoneChange: (value: string) => void
   onRecoveryPasswordChange: (value: string) => void
   onRecoveryPasswordConfirmationChange: (value: string) => void
   onBack: () => void
@@ -841,6 +858,27 @@ function IdentityStep({
             </span>
           </div>
         </div>
+        <div className="sm:col-span-2">
+          <label htmlFor="time-zone" className="mb-2 block text-sm font-medium text-light">
+            Time zone
+          </label>
+          <input
+            id="time-zone"
+            list="time-zone-options"
+            autoComplete="off"
+            spellCheck={false}
+            value={timeZone}
+            onChange={(event) => onTimeZoneChange(event.target.value.trim())}
+            aria-describedby="time-zone-hint"
+            className={inputStyle}
+          />
+          <datalist id="time-zone-options">
+            {TIME_ZONES.map((zone) => <option key={zone} value={zone} />)}
+          </datalist>
+          <p id="time-zone-hint" className="mt-2 text-sm text-dust">
+            Used for quiet hours, schedules, and usage limits. Filled in from this browser.
+          </p>
+        </div>
         <div>
           <label htmlFor="recovery-password" className="mb-2 block text-sm font-medium text-light">
             Recovery password
@@ -888,6 +926,7 @@ function IdentityStep({
 function ReviewStep({
   disk,
   hostname,
+  timeZone,
   selectedSsid,
   eraseConfirmation,
   busy,
@@ -898,6 +937,7 @@ function ReviewStep({
 }: {
   disk: InstallerDisk
   hostname: string
+  timeZone: string
   selectedSsid: string
   eraseConfirmation: string
   busy: boolean
@@ -921,6 +961,10 @@ function ReviewStep({
         <div>
           <dt className="text-xs font-medium uppercase tracking-wider text-dust">Network</dt>
           <dd className="mt-1 text-sm font-medium text-light">{selectedSsid || 'Ethernet'}</dd>
+        </div>
+        <div>
+          <dt className="text-xs font-medium uppercase tracking-wider text-dust">Time zone</dt>
+          <dd className="mt-1 text-sm font-medium text-light">{timeZone}</dd>
         </div>
         <div className="sm:col-span-2">
           <dt className="text-xs font-medium uppercase tracking-wider text-dust">Installation drive</dt>

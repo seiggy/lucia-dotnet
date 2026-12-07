@@ -263,6 +263,9 @@ def show_status() -> None:
         hostname = provision_state.get("hostname")
         if hostname:
             status["hostname"] = hostname
+        time_zone = provision_state.get("time_zone")
+        if time_zone:
+            status["timeZone"] = time_zone
     progress_path = state_directory / "progress.json"
     if progress_path.exists():
         progress = json.loads(progress_path.read_text(encoding="utf-8"))
@@ -321,6 +324,26 @@ def validate_text(
     return value
 
 
+TIME_ZONE_PATTERN = re.compile(r"[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)*")
+
+
+def validate_time_zone(value: object) -> str:
+    """An IANA zone name such as America/New_York. Missing means Etc/UTC, which keeps
+    older setup pages working."""
+    if value is None or value == "":
+        return "Etc/UTC"
+    zone = validate_text(value, "timeZone", 1, 64)
+    if TIME_ZONE_PATTERN.fullmatch(zone) is None:
+        raise ValueError("timeZone must be a time zone name like America/New_York")
+    zoneinfo = pathlib.Path(
+        os.environ.get("LUCIA_ZONEINFO_DIRECTORY", "/usr/share/zoneinfo")
+    )
+    # The installer image may not ship tzdata; the installed OS is checked again during provisioning.
+    if zoneinfo.is_dir() and not (zoneinfo / zone).is_file():
+        raise ValueError("timeZone is not a known time zone")
+    return zone
+
+
 def validate_wifi_configuration(wifi: object) -> dict[str, str] | None:
     if wifi is None:
         return None
@@ -369,6 +392,7 @@ def configure_installation() -> None:
     hostname = validate_text(request.get("hostname"), "hostname", 1, 63)
     if re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", hostname) is None:
         raise ValueError("hostname must be a lowercase DNS label")
+    time_zone = validate_time_zone(request.get("timeZone"))
 
     recovery_password = validate_text(
         request.get("recoveryPassword"),
@@ -464,6 +488,7 @@ def configure_installation() -> None:
         )
         provisioning = {
             "hostname": hostname,
+            "timeZone": time_zone,
             "recoveryPasswordHash": password_hash,
             "dashboardApiKey": dashboard_key,
             "wifi": provisioning_wifi,

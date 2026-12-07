@@ -66,6 +66,8 @@ app.MapPost("/v1/services/{service}/restart", RestartServiceAsync);
 app.MapPost("/v1/host/reboot", RebootHostAsync);
 app.MapGet("/v1/telemetry", GetTelemetryConfiguration);
 app.MapPut("/v1/telemetry", UpdateTelemetryConfigurationAsync);
+app.MapGet("/v1/time-zone", () => Results.Ok(new { TimeZone = ReadTimeZone() }));
+app.MapPut("/v1/time-zone", UpdateTimeZoneAsync);
 app.MapGet(
     "/v1/updates/operation",
     (ApplianceUpdateCoordinator updates) => Results.Ok(updates.GetStatus()));
@@ -318,6 +320,40 @@ static async Task<IResult> RebootHostAsync()
     }
 
     return Results.Accepted(value: new { Status = "reboot-requested" });
+}
+
+// The zone /etc/localtime points at, as timedatectl reads it. Ubuntu links it relatively.
+static string ReadTimeZone()
+{
+    var localtime = Environment.GetEnvironmentVariable("LUCIA_LOCALTIME_PATH") ?? "/etc/localtime";
+    var target = new FileInfo(localtime).LinkTarget;
+    var match = target is null ? null : Regex.Match(target, @"(?:^|/)zoneinfo/(?<zone>[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)*)$");
+    return match is { Success: true } ? match.Groups["zone"].Value : "Etc/UTC";
+}
+
+static async Task<IResult> UpdateTimeZoneAsync(TimeZoneRequest request)
+{
+    var zone = request.TimeZone?.Trim() ?? string.Empty;
+    var zoneinfo = Environment.GetEnvironmentVariable("LUCIA_ZONEINFO_DIRECTORY") ?? "/usr/share/zoneinfo";
+    if (zone.Length is 0 or > 64
+        || !Regex.IsMatch(zone, @"^[A-Za-z0-9_+-]+(?:/[A-Za-z0-9_+-]+)*$")
+        || !File.Exists(Path.Combine(zoneinfo, zone)))
+    {
+        return Results.BadRequest(new { Error = "Choose a time zone from the list, like America/New_York." });
+    }
+
+    var timedatectl = Environment.GetEnvironmentVariable("LUCIA_TIMEDATECTL_PATH") ?? "/usr/bin/timedatectl";
+    using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+    var result = await RunCommandAsync(timedatectl, ["set-timezone", zone], timeout.Token).ConfigureAwait(false);
+    if (result.ExitCode != 0)
+    {
+        return TypedResults.Problem(
+            detail: result.StandardError.Trim(),
+            statusCode: StatusCodes.Status503ServiceUnavailable,
+            title: "The time zone could not be changed");
+    }
+
+    return Results.Ok(new { TimeZone = ReadTimeZone() });
 }
 
 static IResult GetTelemetryConfiguration()

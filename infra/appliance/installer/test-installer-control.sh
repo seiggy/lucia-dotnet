@@ -196,8 +196,33 @@ wifi["ssid"] = "\u00e9" * 16
 assert validate_wifi(wifi) == wifi
 PY
 
+python3 - "$control" "$work_dir" <<'PY'
+import os
+import pathlib
+import runpy
+import sys
+
+zoneinfo = pathlib.Path(sys.argv[2]) / "zoneinfo"
+(zoneinfo / "America").mkdir(parents=True, exist_ok=True)
+(zoneinfo / "America" / "New_York").write_bytes(b"TZif")
+os.environ["LUCIA_ZONEINFO_DIRECTORY"] = str(zoneinfo)
+validate_time_zone = runpy.run_path(sys.argv[1])["validate_time_zone"]
+assert validate_time_zone(None) == "Etc/UTC"
+assert validate_time_zone("") == "Etc/UTC"
+assert validate_time_zone("America/New_York") == "America/New_York"
+for bad in ("../../etc/passwd", "America/Nowhere", "/etc/shadow", "Bad Zone", 5):
+    try:
+        validate_time_zone(bad)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError(f"time zone {bad!r} was accepted")
+PY
+
+echo "PASS: control validates the time zone"
+
 printf \
-    '{"deviceId":"%s","eraseConfirmation":"%s","hostname":"lucia-lab","recoveryPassword":"correct horse battery staple","wifi":{"ssid":"Lab WiFi","passphrase":"lab-wifi-password"}}' \
+    '{"deviceId":"%s","eraseConfirmation":"%s","hostname":"lucia-lab","timeZone":"America/New_York","recoveryPassword":"correct horse battery staple","wifi":{"ssid":"Lab WiFi","passphrase":"lab-wifi-password"}}' \
     "$work_dir/devices/nvme-Lab_SSD_LAB123" \
     "$confirmation_phrase" \
     | LUCIA_ALLOW_LOOP_DEVICES=1 \
@@ -227,6 +252,7 @@ with open(sys.argv[2], encoding="utf-8") as stream:
     response = json.load(stream)
 
 assert provisioning["hostname"] == "lucia-lab"
+assert provisioning["timeZone"] == "America/New_York"
 assert provisioning["recoveryPasswordHash"].startswith("$6$")
 assert provisioning["dashboardApiKey"].startswith("lk_")
 assert response["dashboardKey"] == provisioning["dashboardApiKey"]

@@ -290,6 +290,20 @@ The exchanges in one conversation, oldest first. Send the `conversationId` with 
 
 A 404 means the conversation doesn't exist, has expired, or belongs to someone else.
 
+### `POST /api/me/sessions/{conversationId}/archive` and `DELETE …/archive`
+
+Archives or restores a conversation. Archived conversations leave `GET /api/me/sessions` and appear in `GET /api/me/sessions?archived=true`, on every device. They can still be opened and continued. Returns 204, or 404 when the conversation isn't the member's.
+
+### `GET /api/me/models`
+
+The chat models the member may pick, after the administrator's allowed-model list. `isDefault` marks their preferred model, if one is set.
+
+```json
+[{ "id": "local-qwen", "name": "Qwen", "model": "qwen3:8b", "isDefault": true }]
+```
+
+Send the chosen `id` as `modelProviderId` on `POST /api/me/conversation`. Lucia ignores a model the member isn't allowed to use, and budgets and usage tracking still apply.
+
 ### `GET /api/me/knowledge?query=`
 
 What Lucia remembers about the member: the personal memories saved under the voice profiles linked to them under **Family → member → Devices & sign-in**. Lucia saves personal memories only for verified voice speakers, so a member without a linked voice profile has none. `query` is an optional literal search of keys and values, up to 200 characters.
