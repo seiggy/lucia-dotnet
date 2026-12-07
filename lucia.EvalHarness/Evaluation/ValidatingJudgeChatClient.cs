@@ -5,14 +5,30 @@ namespace lucia.EvalHarness.Evaluation;
 
 internal sealed class ValidatingJudgeChatClient(IChatClient inner) : IChatClient
 {
+    /// <summary>
+    /// The last failure from the judge. AgentEval 1.0 turns judge failures into an unmeasured
+    /// result instead of throwing, so the runner reads this to report why.
+    /// </summary>
+    public Exception? LastFailure { get; private set; }
+
+    public void ResetFailure() => LastFailure = null;
+
     public async Task<ChatResponse> GetResponseAsync(
         IEnumerable<ChatMessage> messages,
         ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
-        var response = await inner.GetResponseAsync(messages, options, cancellationToken);
-        Validate(response.Text);
-        return response;
+        try
+        {
+            var response = await inner.GetResponseAsync(messages, options, cancellationToken);
+            Validate(response.Text);
+            return response;
+        }
+        catch (Exception exception)
+        {
+            LastFailure = exception;
+            throw;
+        }
     }
 
     public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(

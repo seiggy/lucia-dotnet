@@ -1,4 +1,5 @@
 using System.ClientModel;
+using System.Text.Json;
 using AgentEval.Core;
 using AgentEval.MAF;
 using AgentEval.Metrics.Agentic;
@@ -62,7 +63,8 @@ public sealed class EvalRunner
             ModelName = modelName
         };
 
-        var judgeMetric = CreateJudgeMetric();
+        var judgeClient = _judgeChatClient is null ? null : new ValidatingJudgeChatClient(_judgeChatClient);
+        IAgenticMetric? judgeMetric = judgeClient is null ? null : new TaskCompletionMetric(judgeClient);
         var testCaseResults = new List<TestCaseResult>();
         var perfSnapshots = new List<PerformanceSnapshot>();
         var metricScores = new Dictionary<string, List<double>>
@@ -185,12 +187,19 @@ public sealed class EvalRunner
             {
                 try
                 {
+                    judgeClient!.ResetFailure();
                     var judgeResult = await LlmDeadline.RunAsync(
                         token => judgeMetric.EvaluateAsync(context, token),
                         _config.JudgeTimeout,
                         _timeProvider,
                         ct,
                         $"Judge metric 'llm_task_completion' exceeded the {_config.JudgeTimeoutSeconds}s deadline for test case '{tc.Name ?? $"test_{i}"}'.");
+                    if (!judgeResult.Measured)
+                    {
+                        // AgentEval reports a failed judge as unmeasured; surface the real cause so it
+                        // is classified as unavailable rather than scored as 0.
+                        throw judgeClient.LastFailure ?? new JsonException(judgeResult.Explanation ?? "Judge reply could not be read.");
+                    }
                     completionScore = judgeResult.Score;
                     metricScores["task_completion"].Add(judgeResult.Score);
                 }
@@ -277,11 +286,6 @@ public sealed class EvalRunner
         new ToolSuccessMetric(),
         new ToolEfficiencyMetric()
     ];
-
-    private IAgenticMetric? CreateJudgeMetric() =>
-        _judgeChatClient is null
-            ? null
-            : new TaskCompletionMetric(new ValidatingJudgeChatClient(_judgeChatClient));
 
     private static double? AverageOrNull(List<double> values) =>
         values.Count > 0 ? values.Average() : null;

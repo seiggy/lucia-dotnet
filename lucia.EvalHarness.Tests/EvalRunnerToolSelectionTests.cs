@@ -101,7 +101,9 @@ public sealed class EvalRunnerToolSelectionTests
                 Name = calledTools[i],
                 CallId = $"call-{i}",
                 Order = i + 1,
-                Result = "ok"
+                Result = "ok",
+                // AgentEval 1.0 scores a call as successful only if it actually ran.
+                WasExecuted = true
             });
         }
 

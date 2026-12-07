@@ -352,7 +352,9 @@ public sealed class EvalRunnerAvailabilityTests
             Name = "turn_on",
             CallId = "1",
             Order = 1,
-            Result = "ok"
+            Result = "ok",
+            // AgentEval 1.0 scores a call as successful only if it actually ran.
+            WasExecuted = true
         });
 
         return (
