@@ -62,7 +62,7 @@ public sealed class AutomationRunnerTests : IAsyncLifetime
         Name = "Morning check",
         Prompt = "Check whether any doors are unlocked.",
         Cron = "0 7 * * *",
-        TimeZone = "America/Chicago",
+        TimeZone = TestTimeZones.Chicago,
         AgentId = "butler",
         Allowed = ["light-agent"],
         Blocked = ["UnlockDoor"],
@@ -190,7 +190,7 @@ public sealed class AutomationRunnerTests : IAsyncLifetime
     public void TheWeekPreview_CountsEachLocalDaysRuns_FromToday()
     {
         // Saturday 2027-03-13 06:00 in New York, the day before daylight saving starts.
-        var days = AutomationService.PreviewDays("0 7 * * 1-5", "America/New_York", DateTimeOffset.Parse("2027-03-13T11:00:00Z"), 7);
+        var days = AutomationService.PreviewDays("0 7 * * 1-5", TestTimeZones.NewYork, DateTimeOffset.Parse("2027-03-13T11:00:00Z"), 7);
 
         Assert.Equal(7, days.Count);
         Assert.Equal(new DateOnly(2027, 3, 13), days[0].Date);
@@ -203,7 +203,7 @@ public sealed class AutomationRunnerTests : IAsyncLifetime
     [Fact]
     public async Task Schedules_FollowTheMembersTimeZone_AndRejectBadInput()
     {
-        var next = AutomationService.NextOccurrences("30 8 * * 1-5", "America/New_York", DateTimeOffset.Parse("2027-03-12T00:00:00Z"), 2);
+        var next = AutomationService.NextOccurrences("30 8 * * 1-5", TestTimeZones.NewYork, DateTimeOffset.Parse("2027-03-12T00:00:00Z"), 2);
 
         // Friday before the US daylight-saving change, then the Monday after it.
         Assert.Equal([DateTimeOffset.Parse("2027-03-12T13:30:00Z"), DateTimeOffset.Parse("2027-03-15T12:30:00Z")], next);

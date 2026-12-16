@@ -33,14 +33,14 @@ public sealed class AutomationToolsTests : IAsyncLifetime
     [Fact]
     public async Task TheAssistant_CreatesListsAndDeletesTheMembersAutomations_InTheirTimeZone()
     {
-        using var scope = MemberActionScope.Begin(_alex, _broker, timeZone: "America/Chicago");
+        using var scope = MemberActionScope.Begin(_alex, _broker, timeZone: TestTimeZones.Chicago);
         var tools = AutomationTools.ForCurrentMember(_automations, null, null)!;
 
         var created = await tools.CreateAsync("Lock-up", "Check the locks and tell me what's open.", "0 22 * * *", allowed: ["light-agent"]);
 
         var automation = Assert.Single(await _automations.ListAsync("alex"));
         Assert.Contains(automation.Id, created);
-        Assert.Equal("America/Chicago", automation.TimeZone);
+        Assert.Equal(TestTimeZones.Chicago, automation.TimeZone);
         Assert.Equal(["light-agent"], automation.Allowed);
         Assert.Contains("Lock-up", await tools.ListAsync());
         Assert.Contains("cron", await tools.CreateAsync("Bad", "x", "every night"));
