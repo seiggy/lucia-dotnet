@@ -1,0 +1,352 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:m="using:LuciaMemberApp.Models"
+             xmlns:conv="using:LuciaMemberApp.Converters"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             x:Class="LuciaMemberApp.Views.MeetingsView"
+             x:DataType="vm:MeetingsViewModel">
+  <UserControl.Resources>
+    <DataTemplate x:Key="Line" x:DataType="vm:TranscriptLineViewModel">
+      <Grid ColumnDefinitions="52,*" Margin="0,0,0,14">
+        <TextBlock Classes="muted small mono" Text="{Binding Time}" Margin="0,2,0,0" />
+        <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Text="{Binding Speaker}" FontWeight="SemiBold" FontSize="12" Foreground="{Binding SpeakerBrush}" IsVisible="{Binding HasSpeaker}" />
+          <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource Light}" LineHeight="21" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
+    <DataTemplate x:Key="SeekLine" x:DataType="vm:TranscriptLineViewModel">
+      <Button Classes="line" Classes.current="{Binding IsCurrent}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+              Command="{Binding $parent[ItemsControl].((vm:MeetingDetailViewModel)DataContext).SeekToLineCommand}" CommandParameter="{Binding}"
+              ToolTip.Tip="Play from here">
+        <Grid ColumnDefinitions="52,*">
+          <TextBlock Classes="muted small mono" Text="{Binding Time}" Margin="0,2,0,0" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Text="{Binding Speaker}" FontWeight="SemiBold" FontSize="12" Foreground="{Binding SpeakerBrush}" IsVisible="{Binding HasSpeaker}" />
+            <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource Light}" LineHeight="21" />
+          </StackPanel>
+        </Grid>
+      </Button>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <UserControl.Styles>
+    <Style Selector="Ellipse.recording">
+      <Setter Property="Width" Value="10" />
+      <Setter Property="Height" Value="10" />
+      <Setter Property="Fill" Value="{DynamicResource Rose}" />
+      <Style.Animations>
+        <Animation Duration="0:0:1.6" IterationCount="INFINITE">
+          <KeyFrame Cue="0%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+          <KeyFrame Cue="50%"><Setter Property="Opacity" Value="0.25" /></KeyFrame>
+          <KeyFrame Cue="100%"><Setter Property="Opacity" Value="1" /></KeyFrame>
+        </Animation>
+      </Style.Animations>
+    </Style>
+    <Style Selector="Button.line">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="10,7" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Margin" Value="-10,0,0,2" />
+    </Style>
+    <Style Selector="Button.line:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SlateWarm}" />
+    </Style>
+    <Style Selector="Button.line.current /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AmberSoft}" />
+    </Style>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.2" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="Margin" Value="0,0,0,8" />
+    </Style>
+    <Style Selector="Button.stop">
+      <Setter Property="Background" Value="{DynamicResource RoseSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Rose}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid ColumnDefinitions="300,*" ColumnSpacing="24">
+    <!-- Meeting list -->
+    <DockPanel>
+      <Button DockPanel.Dock="Top" Theme="{StaticResource SecondaryButton}" Command="{Binding NewMeetingCommand}"
+              HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="12,9" CornerRadius="10" Margin="0,0,0,12"
+              IsEnabled="{Binding !IsLiveShown}">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <c:LucideIcon Data="{StaticResource IconMic}" />
+          <TextBlock Text="New meeting" FontWeight="SemiBold" Foreground="{DynamicResource Light}" VerticalAlignment="Center" />
+        </StackPanel>
+      </Button>
+      <TextBox DockPanel.Dock="Top" Text="{Binding Query}" PlaceholderText="Search people, topics, accounts" Margin="0,0,0,12"
+               AutomationProperties.Name="Search meetings">
+        <TextBox.KeyBindings>
+          <KeyBinding Gesture="Enter" Command="{Binding RefreshCommand}" />
+        </TextBox.KeyBindings>
+      </TextBox>
+      <Panel>
+        <TextBlock Classes="muted small" Text="{Binding EmptyText}" IsVisible="{Binding IsEmpty}" Margin="12,4" TextWrapping="Wrap" />
+        <ListBox ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" Background="Transparent"
+                 ItemContainerTheme="{StaticResource NavItem}" AutomationProperties.Name="Meetings" IsEnabled="{Binding !IsLiveShown}">
+          <ListBox.Styles>
+            <Style Selector="ListBoxItem"><Setter Property="Padding" Value="12,10" /></Style>
+          </ListBox.Styles>
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="m:MeetingSummary">
+              <StackPanel Spacing="2">
+                <TextBlock Text="{Binding Title}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                <TextBlock Classes="muted small" TextTrimming="CharacterEllipsis">
+                  <Run Text="{Binding StartedAt.LocalDateTime, Converter={x:Static conv:RelativeTimeConverter.Instance}}" />
+                  <Run Text="{Binding Account, StringFormat='  ·  {0}'}" />
+                </TextBlock>
+                <TextBlock Classes="muted small" Text="{Binding People}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </Panel>
+    </DockPanel>
+
+    <!-- Start a meeting -->
+    <Border Grid.Column="1" Classes="card" Padding="36" MaxWidth="560" VerticalAlignment="Top" HorizontalAlignment="Left"
+            IsVisible="{Binding IsStartShown}">
+      <StackPanel Spacing="16">
+        <Border Width="48" Height="48" CornerRadius="9999" Background="{DynamicResource AmberSoft}" HorizontalAlignment="Left">
+          <c:LucideIcon Data="{StaticResource IconMic}" Width="22" Height="22" Foreground="{DynamicResource Amber}"
+                        HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h2" Text="Start a meeting" />
+          <TextBlock Classes="secondary" TextWrapping="Wrap"
+                     Text="Lucia listens through this computer's microphone and transcribes on your home server. When you stop, it writes a summary, outcomes, and next steps." />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Classes="small secondary" Text="Title" />
+          <TextBox Text="{Binding NewTitle}" PlaceholderText="Quarterly review" MaxLength="120" AutomationProperties.Name="Meeting title" />
+        </StackPanel>
+        <StackPanel Spacing="6">
+          <TextBlock Classes="small secondary" Text="Account or customer (optional)" />
+          <TextBox Text="{Binding NewAccount}" PlaceholderText="Contoso" MaxLength="120" AutomationProperties.Name="Account" />
+        </StackPanel>
+        <Button Theme="{StaticResource PrimaryButton}" Command="{Binding StartCommand}" IsEnabled="{Binding CanRecord}"
+                HorizontalAlignment="Left" Padding="18,10">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <c:LucideIcon Data="{StaticResource IconMic}" Width="16" Height="16" />
+            <TextBlock Text="Start recording" FontWeight="SemiBold" />
+          </StackPanel>
+        </Button>
+        <TextBlock Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding !CanRecord}"
+                   Text="No microphone found. Recording needs a microphone and the Windows build of this app." />
+        <TextBlock Classes="muted small" TextWrapping="Wrap"
+                   Text="Tell everyone you're recording. Audio is transcribed as it arrives and never saved; only the text is kept, and only you can see it." />
+      </StackPanel>
+    </Border>
+
+    <!-- Live -->
+    <DockPanel Grid.Column="1" IsVisible="{Binding IsLiveShown}">
+      <Border DockPanel.Dock="Top" Classes="card" Padding="20,14" Margin="0,0,0,16">
+        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+          <Ellipse Classes="recording" VerticalAlignment="Center" IsVisible="{Binding IsRecording}" />
+          <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Classes="strong" Text="{Binding LiveTitle}" TextTrimming="CharacterEllipsis" />
+            <TextBlock Classes="muted small">
+              <Run Text="{Binding Elapsed}" FontFamily="Cascadia Mono, Consolas, Menlo, monospace" />
+              <Run Text="  ·  Recording" />
+            </TextBlock>
+          </StackPanel>
+          <Panel Grid.Column="2" VerticalAlignment="Center">
+            <Button Theme="{StaticResource SecondaryButton}" Classes="stop" Command="{Binding StopCommand}" Padding="14,8"
+                    IsVisible="{Binding !IsFinishing}" AutomationProperties.Name="Stop and write notes">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:LucideIcon Data="{StaticResource IconSquare}" Width="14" Height="14" />
+                <TextBlock Text="Stop" FontWeight="SemiBold" />
+              </StackPanel>
+            </Button>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsFinishing}">
+              <Ellipse Classes="dot working" />
+              <TextBlock Classes="secondary" Text="Writing notes…" />
+            </StackPanel>
+          </Panel>
+        </Grid>
+      </Border>
+      <Panel>
+        <TextBlock Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasLiveLines}"
+                   Text="Listening. Lines appear a moment after each person stops talking." />
+        <ScrollViewer x:Name="LiveTranscript" IsVisible="{Binding HasLiveLines}">
+          <ItemsControl ItemsSource="{Binding LiveLines}" ItemTemplate="{StaticResource Line}" MaxWidth="760" HorizontalAlignment="Left" Margin="4,0,16,0" />
+        </ScrollViewer>
+      </Panel>
+    </DockPanel>
+
+    <!-- Saved meeting -->
+    <ScrollViewer Grid.Column="1" IsVisible="{Binding IsDetailShown}">
+      <StackPanel DataContext="{Binding Selected}" x:DataType="vm:MeetingDetailViewModel" Spacing="24" MaxWidth="760"
+                  HorizontalAlignment="Left" Margin="0,0,16,24">
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+          <StackPanel Spacing="6" IsVisible="{Binding !IsEditing}">
+            <TextBlock Classes="h2" Text="{Binding Title}" TextWrapping="Wrap" />
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <Border Classes="pill pending" IsVisible="{Binding HasAccount}"><TextBlock Text="{Binding Account}" /></Border>
+              <Border Classes="pill negative" IsVisible="{Binding IsInterrupted}"><TextBlock Text="Ended early" /></Border>
+              <TextBlock Classes="muted small" Text="{Binding When}" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Spacing="10" IsVisible="{Binding IsEditing}">
+            <TextBox Text="{Binding Title}" MaxLength="120" AutomationProperties.Name="Meeting title" />
+            <TextBox Text="{Binding Account}" PlaceholderText="Account or customer" MaxLength="120" AutomationProperties.Name="Account" />
+          </StackPanel>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+            <Button Theme="{StaticResource GhostButton}" Command="{Binding EditCommand}" IsVisible="{Binding !IsEditing}"
+                    ToolTip.Tip="Rename the meeting or its speakers">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:LucideIcon Data="{StaticResource IconPencil}" Width="15" Height="15" />
+                <TextBlock Text="Edit" />
+              </StackPanel>
+            </Button>
+            <Button Theme="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" IsVisible="{Binding IsEditing}" Padding="14,8">
+              <TextBlock Text="Save" FontWeight="SemiBold" />
+            </Button>
+            <Button Theme="{StaticResource GhostButton}" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete the meeting and its transcript">
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <c:LucideIcon Data="{StaticResource IconTrash}" Width="15" Height="15" />
+                <TextBlock Text="Delete" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+
+        <Border Classes="alert" IsVisible="{Binding FinalPassError, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding FinalPassError}" TextWrapping="Wrap" />
+        </Border>
+
+        <Border Classes="card" Padding="16,12" IsVisible="{Binding IsImproving}">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Ellipse Classes="dot working" />
+            <TextBlock Classes="secondary" Text="{Binding FinalPassStatus}" />
+          </StackPanel>
+        </Border>
+
+        <!-- Track list: a lane per speaker under one playhead, like Teams' recap -->
+        <Border Classes="card" Padding="20,16" IsVisible="{Binding HasRecording}">
+          <StackPanel Spacing="12">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+              <Button Theme="{StaticResource PrimaryButton}" Command="{Binding PlayPauseCommand}" Padding="10" CornerRadius="9999"
+                      IsEnabled="{Binding CanPlay}" AutomationProperties.Name="Play or pause">
+                <Panel>
+                  <c:LucideIcon Data="{StaticResource IconPlay}" Width="16" Height="16" IsVisible="{Binding !IsPlaying}" />
+                  <c:LucideIcon Data="{StaticResource IconPause}" Width="16" Height="16" IsVisible="{Binding IsPlaying}" />
+                </Panel>
+              </Button>
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                <TextBlock Classes="strong" Text="{Binding SpeakersBy}" />
+                <TextBlock Classes="muted small mono" Text="{Binding PositionText}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                <Button Theme="{StaticResource GhostButton}" Command="{Binding ImproveCommand}" CommandParameter="vibevoice"
+                        IsVisible="{Binding CanImprove}" IsEnabled="{Binding !IsImproving}" ToolTip.Tip="Transcribe the recording again with VibeVoice-ASR">
+                  <TextBlock Text="Re-transcribe with VibeVoice" />
+                </Button>
+                <Button Theme="{StaticResource GhostButton}" Command="{Binding ImproveCommand}" CommandParameter="nemotron"
+                        IsVisible="{Binding CanImprove}" IsEnabled="{Binding !IsImproving}" ToolTip.Tip="Find speakers again with Nemotron">
+                  <TextBlock Text="Find speakers again" />
+                </Button>
+                <Button Theme="{StaticResource SecondaryButton}" Command="{Binding DoneNamingCommand}"
+                        ToolTip.Tip="Delete the recording from this computer. The transcript and notes stay.">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <c:LucideIcon Data="{StaticResource IconCheck}" Width="14" Height="14" />
+                    <TextBlock Text="Done naming" />
+                  </StackPanel>
+                </Button>
+              </StackPanel>
+            </Grid>
+            <Slider Minimum="0" Maximum="{Binding Duration}" Value="{Binding Position, Mode=OneWay}" Margin="0,-6,0,-6"
+                    AutomationProperties.Name="Position" x:Name="Scrubber" />
+            <ItemsControl ItemsSource="{Binding Tracks}" IsVisible="{Binding HasTracks}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SpeakerTrackViewModel">
+                  <Grid ColumnDefinitions="150,*,90" ColumnSpacing="12" Margin="0,3">
+                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                      <Ellipse Width="9" Height="9" Fill="{Binding Brush}" />
+                      <TextBlock Text="{Binding Label}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                    <c:SpeakerTrack Grid.Column="1" Height="16" Spans="{Binding Spans}" Bar="{Binding Brush}"
+                                    Lane="{DynamicResource Basalt}" Playhead="{DynamicResource Light}"
+                                    Duration="{Binding $parent[ItemsControl].((vm:MeetingDetailViewModel)DataContext).Duration}"
+                                    Position="{Binding $parent[ItemsControl].((vm:MeetingDetailViewModel)DataContext).Position}"
+                                    SeekCommand="{Binding $parent[ItemsControl].((vm:MeetingDetailViewModel)DataContext).SeekCommand}" />
+                    <TextBlock Grid.Column="2" Classes="muted small mono" Text="{Binding TalkTime}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock Classes="muted small" TextWrapping="Wrap" IsVisible="{Binding !HasTracks}"
+                       Text="Speakers appear here after the final pass. Set an audio.cpp server under Settings → Meeting transcription." />
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="Listen, then name each speaker with Edit. The recording stays on this computer until you choose Done naming." />
+          </StackPanel>
+        </Border>
+
+        <Border Classes="card" Padding="24,20">
+          <StackPanel Spacing="20">
+            <StackPanel>
+              <TextBlock Classes="section" Text="SUMMARY" />
+              <SelectableTextBlock Text="{Binding Summary}" TextWrapping="Wrap" Foreground="{DynamicResource Light}" LineHeight="22" />
+            </StackPanel>
+            <StackPanel IsVisible="{Binding HasOutcomes}">
+              <TextBlock Classes="section" Text="OUTCOMES" />
+              <ItemsControl ItemsSource="{Binding Outcomes}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <Grid ColumnDefinitions="18,*" Margin="0,0,0,6">
+                      <c:LucideIcon Data="{StaticResource IconCheck}" Width="13" Height="13" Foreground="{DynamicResource Sage}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                      <SelectableTextBlock Grid.Column="1" Text="{Binding}" TextWrapping="Wrap" Foreground="{DynamicResource Light}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+            <StackPanel IsVisible="{Binding HasNextSteps}">
+              <TextBlock Classes="section" Text="NEXT STEPS" />
+              <ItemsControl ItemsSource="{Binding NextSteps}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="m:MeetingNextStepInfo">
+                    <Grid ColumnDefinitions="18,*" Margin="0,0,0,8">
+                      <c:LucideIcon Data="{StaticResource IconArrowRight}" Width="13" Height="13" Foreground="{DynamicResource Amber}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                      <StackPanel Grid.Column="1" Spacing="1">
+                        <SelectableTextBlock Text="{Binding Task}" TextWrapping="Wrap" Foreground="{DynamicResource Light}" />
+                        <TextBlock Classes="muted small" Text="{Binding Detail}" IsVisible="{Binding HasDetail}" />
+                      </StackPanel>
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </StackPanel>
+        </Border>
+
+        <StackPanel IsVisible="{Binding IsEditing}">
+          <TextBlock Classes="section" Text="SPEAKERS" />
+          <TextBlock Classes="muted small" Margin="0,0,0,10" TextWrapping="Wrap"
+                     Text="Name the voices Lucia didn't recognize. Names are searchable and used in the notes from now on." />
+          <ItemsControl ItemsSource="{Binding Speakers}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MeetingSpeakerViewModel">
+                <TextBox Text="{Binding Label}" MaxLength="120" Margin="0,0,0,8" MaxWidth="320" HorizontalAlignment="Left"
+                         AutomationProperties.Name="Speaker name" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <StackPanel>
+          <TextBlock Classes="section" Text="TRANSCRIPT" />
+          <TextBlock Classes="muted small" Text="Nothing was transcribed." IsVisible="{Binding !Lines.Count}" />
+          <ItemsControl ItemsSource="{Binding Lines}" ItemTemplate="{StaticResource SeekLine}" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

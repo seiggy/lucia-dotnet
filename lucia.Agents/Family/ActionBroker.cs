@@ -30,10 +30,11 @@ public sealed partial class ActionBroker(
 
     /// <summary>
     /// True when the member's calls can be anything other than allowed, so every tool call
-    /// must pass through the broker (and paths that cannot be mediated must refuse).
+    /// must pass through the broker (and paths that cannot be mediated must refuse). Automation runs are always mediated.
     /// </summary>
     public static bool RequiresMediation(FamilyMember member) =>
-        member.Role is not (FamilyRole.Administrator or FamilyRole.Adult)
+        AutomationPolicyScope.Current is not null
+        || member.Role is not (FamilyRole.Administrator or FamilyRole.Adult)
         || member.CapabilityRules.Any(rule => rule.Rule != ActionRule.Allow);
 
     public async Task<BrokerOutcome> AuthorizeToolAsync(
@@ -164,6 +165,10 @@ public sealed partial class ActionBroker(
             Evaluate(member, CapabilityKind.Agent, agentId),
             Evaluate(member, CapabilityKind.Tool, toolName));
         var toolLabel = CapabilityIds.Normalize(toolName);
+        if (AutomationPolicyScope.Current?.Refusal(agentId, toolName) is { } automationRefusal)
+        {
+            return BrokerOutcome.Denied(automationRefusal);
+        }
         if (rule == ActionRule.Deny)
         {
             return BrokerOutcome.Denied($"{member.DisplayName} is not allowed to use {toolLabel}. Do not try another way to do it.");

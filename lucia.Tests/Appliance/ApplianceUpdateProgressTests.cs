@@ -50,8 +50,7 @@ public sealed class ApplianceUpdateProgressTests
                 {
                     using var accepted = await listener.AcceptAsync(timeout.Token);
                     await using var stream = new NetworkStream(accepted);
-                    var buffer = new byte[8192];
-                    _ = await stream.ReadAsync(buffer, timeout.Token);
+                    _ = await HttpTestRequests.ReadAsync(stream, timeout.Token);
                     var response = index == 0
                         ? """{"hostname":"test","architecture":"arm64","board":"test","luciaVersion":"1.0.0","storageBytes":100000000000,"rebootRequired":false,"network":{"ssid":"","signal":null},"os":{"name":"Ubuntu","versionId":"22.04","imageVersion":"1.0.0","jetsonLinuxVersion":"36.5.2","rootfsAbEnabled":true},"services":[]}"""
                         : JsonSerializer.Serialize(store.GetStatus() with { Action = "apply", Phase = "verifying" }, new JsonSerializerOptions(JsonSerializerDefaults.Web));

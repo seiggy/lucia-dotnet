@@ -5,6 +5,7 @@ import QRCode from 'qrcode'
 import { Check, Copy, KeyRound, Link2, Loader2, Mic, QrCode, ShieldCheck, Trash2, X } from 'lucide-react'
 import Field from '../Field'
 import Notice from './Notice'
+import DesktopAppDownload from './DesktopAppDownload'
 import { useConfirm } from '../../hooks/useConfirm'
 import { listSpeakerProfiles } from '../../api'
 import { cancelPairing, createPairing, linkIdentity, listIdentities, listPairings, unlinkIdentity } from '../../family-api'
@@ -101,9 +102,9 @@ export default function MemberDevices({ member }: { member: FamilyMember }) {
       <div className={section}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h3 className={sectionTitle}>Pair a phone or tablet</h3>
+            <h3 className={sectionTitle}>Pair a device</h3>
             <p className={sectionHint}>
-              Open the Lucia app on {member.displayName}'s device and scan the code. Each code works once and gives that device its own key, which you can remove at any time.
+              Open the Lucia app on {member.displayName}'s phone or computer and scan or paste the code. Each code works once and gives that device its own key, which you can remove at any time.
             </p>
           </div>
           {!pairing && (
@@ -113,6 +114,7 @@ export default function MemberDevices({ member }: { member: FamilyMember }) {
             </button>
           )}
         </div>
+        <DesktopAppDownload />
         {!member.isActive && <p className="text-sm text-amber">Reactivate {member.displayName} on the Profile tab to pair a device.</p>}
         {pairing && (
           <PairingCard

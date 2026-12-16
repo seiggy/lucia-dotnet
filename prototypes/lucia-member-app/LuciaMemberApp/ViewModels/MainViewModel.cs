@@ -39,6 +39,15 @@ public partial class MainViewModel : ViewModelBase
         await shell.StartAsync();
     }
 
+    /// <summary>A lucia://pair link opened the app: fill in the pairing form if it's showing.</summary>
+    public void OfferPairing(string pairingUri)
+    {
+        if (Content is SignInViewModel signIn)
+        {
+            signIn.Code = pairingUri;
+        }
+    }
+
     public void ShowSignIn(string? message)
     {
         Content = new SignInViewModel(this) { Error = message };

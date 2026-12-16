@@ -8,6 +8,8 @@ namespace LuciaMemberApp.ViewModels;
 
 public partial class SignInViewModel(MainViewModel main) : ViewModelBase
 {
+    public bool CanUseSingleSignOn => !OperatingSystem.IsIOS();
+
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(PairCommand), nameof(SingleSignOnCommand))]
     private string _server = string.Empty;

@@ -55,4 +55,18 @@ public abstract class LlmUsageStoreContract
 
         Assert.Equal(["r2", "r3"], recent.Select(r => r.Id));
     }
+
+    [Fact]
+    public async Task ListSinceAsync_ReturnsTheMembersRecordsSinceTheCutoff_WithTheirAttribution()
+    {
+        await using var scope = await CreateAsync();
+        await scope.Store.RecordAsync(Usage("old", "kid", Now.AddDays(-40), 1m));
+        await scope.Store.RecordAsync(new LlmUsageRecord { Id = "r1", MemberId = "kid", Timestamp = Now.AddDays(-1), ProviderId = "openai", CostUsd = 0.01m, AgentId = "light-agent", ConversationId = "chat-1" });
+        await scope.Store.RecordAsync(Usage("other", "parent", Now, 5m));
+
+        var since = await scope.Store.ListSinceAsync("kid", Now.AddDays(-30));
+
+        var record = Assert.Single(since);
+        Assert.Equal(("r1", "light-agent", "chat-1"), (record.Id, record.AgentId, record.ConversationId));
+    }
 }

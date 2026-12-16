@@ -18,7 +18,10 @@
                 <Run Text="{Binding TodayLimit}" Foreground="{DynamicResource Fog}" />
               </TextBlock>
               <ProgressBar Value="{Binding TodayFraction}" Maximum="1" IsVisible="{Binding HasDailyBudget}" Classes.over="{Binding TodayOver}" />
-              <TextBlock Classes="muted small" Text="{Binding TodayDetail}" />
+              <TextBlock Classes="muted small">
+                <Run Text="{Binding TodayDetail}" />
+                <Run Text="{Binding TodayLeft, StringFormat='  ·  {0}'}" Foreground="{DynamicResource Fog}" />
+              </TextBlock>
             </StackPanel>
           </Grid>
           <Border Height="1" Background="{DynamicResource Stone}" />
@@ -31,11 +34,59 @@
                 <Run Text="{Binding MonthLimit}" Foreground="{DynamicResource Fog}" />
               </TextBlock>
               <ProgressBar Value="{Binding MonthFraction}" Maximum="1" IsVisible="{Binding HasMonthlyBudget}" Classes.over="{Binding MonthOver}" />
-              <TextBlock Classes="muted small" Text="{Binding MonthDetail}" />
+              <TextBlock Classes="muted small">
+                <Run Text="{Binding MonthDetail}" />
+                <Run Text="{Binding MonthLeft, StringFormat='  ·  {0}'}" Foreground="{DynamicResource Fog}" />
+              </TextBlock>
             </StackPanel>
           </Grid>
         </StackPanel>
       </Border>
+
+      <!-- Where this month's spend went -->
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2" VerticalAlignment="Center">
+            <TextBlock Classes="strong" Text="Where this month went" />
+            <TextBlock Classes="muted small" Text="Share of this month's estimated cost." />
+          </StackPanel>
+          <Border Grid.Column="1" Background="{DynamicResource Basalt}" CornerRadius="8" Padding="4" Width="270">
+            <UniformGrid Columns="3" AutomationProperties.Name="Break down by">
+              <RadioButton Theme="{StaticResource Segment}" GroupName="breakdown" Content="Agents"
+                           IsChecked="{Binding BreakdownBy, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=agents, Mode=OneWay}"
+                           Command="{Binding SetBreakdownCommand}" CommandParameter="agents" />
+              <RadioButton Theme="{StaticResource Segment}" GroupName="breakdown" Content="Chats"
+                           IsChecked="{Binding BreakdownBy, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=chats, Mode=OneWay}"
+                           Command="{Binding SetBreakdownCommand}" CommandParameter="chats" />
+              <RadioButton Theme="{StaticResource Segment}" GroupName="breakdown" Content="Models"
+                           IsChecked="{Binding BreakdownBy, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=models, Mode=OneWay}"
+                           Command="{Binding SetBreakdownCommand}" CommandParameter="models" />
+            </UniformGrid>
+          </Border>
+        </Grid>
+        <TextBlock Classes="muted" Text="Nothing used yet this month." IsVisible="{Binding !HasSlices}" />
+        <Border Classes="card" Padding="0" IsVisible="{Binding HasSlices}">
+          <ItemsControl ItemsSource="{Binding Slices}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:UsageSliceViewModel">
+                <Border BorderBrush="{DynamicResource Stone}" BorderThickness="0,0,0,1" Padding="20,12">
+                  <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="16" RowSpacing="4">
+                    <TextBlock Text="{Binding Label}" Foreground="{DynamicResource Light}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Grid.Column="1" HorizontalAlignment="Right">
+                      <Run Text="{Binding Cost}" Foreground="{DynamicResource Light}" FontWeight="SemiBold" />
+                      <Run Text="{Binding ShareText, StringFormat='  {0}'}" Foreground="{DynamicResource Dust}" />
+                    </TextBlock>
+                    <ProgressBar Grid.Row="1" Grid.ColumnSpan="2" Value="{Binding Share}" Maximum="1" Height="4" MinHeight="4" />
+                    <TextBlock Grid.Row="2" Classes="muted small" Text="{Binding Detail}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </Border>
+        <TextBlock Classes="muted small" TextWrapping="Wrap"
+                   Text="Chats are titled by their first message. Voice requests, and usage from before this breakdown existed, show as Other." />
+      </StackPanel>
 
       <StackPanel Spacing="10">
         <TextBlock Classes="strong" Text="Recent calls" />

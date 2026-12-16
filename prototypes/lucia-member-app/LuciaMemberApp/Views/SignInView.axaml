@@ -5,7 +5,7 @@
              x:Class="LuciaMemberApp.Views.SignInView"
              x:DataType="vm:SignInViewModel">
   <ScrollViewer>
-    <Border Width="420" Margin="24,48" VerticalAlignment="Center" HorizontalAlignment="Center"
+    <Border MaxWidth="420" Margin="16,48" VerticalAlignment="Center" HorizontalAlignment="Center"
             Background="{DynamicResource Charcoal}" BorderBrush="{DynamicResource Stone}" BorderThickness="1"
             CornerRadius="16" Padding="32"
             BoxShadow="0 8 32 -12 #33000000">
@@ -44,6 +44,8 @@
               <c:LucideIcon Data="{StaticResource IconArrowRight}" Width="16" Height="16" />
             </StackPanel>
           </Button>
+          <!-- Single sign-on listens on a loopback port, which an iPhone app can't keep open while the browser has focus. -->
+          <StackPanel Spacing="10" IsVisible="{Binding CanUseSingleSignOn}">
           <Grid ColumnDefinitions="*,Auto,*" Margin="0,4">
             <Border Height="1" Background="{DynamicResource Stone}" VerticalAlignment="Center" />
             <TextBlock Grid.Column="1" Classes="muted small" Text="or" Margin="12,0" />
@@ -55,6 +57,7 @@
               <TextBlock Text="Sign in with single sign-on" />
             </StackPanel>
           </Button>
+          </StackPanel>
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsBusy}" HorizontalAlignment="Center">

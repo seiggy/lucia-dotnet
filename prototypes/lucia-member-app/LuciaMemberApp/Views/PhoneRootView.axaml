@@ -1,0 +1,27 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:v="using:LuciaMemberApp.Views"
+             x:Class="LuciaMemberApp.Views.PhoneRootView"
+             x:DataType="vm:MainViewModel"
+             Background="{DynamicResource Void}"
+             Foreground="{DynamicResource Light}"
+             FontSize="16">
+  <!-- iPhone root: sign-in, then the phone shell. Safe-area and keyboard insets arrive as resources
+       (SafeTop, SafeBottom, ComposerInset) so every phone view stays clear of the Dynamic Island,
+       the home indicator, and the keyboard. -->
+  <UserControl.Resources>
+    <Thickness x:Key="SafeTop">0,0,0,0</Thickness>
+    <Thickness x:Key="SafeBottom">0,0,0,0</Thickness>
+    <Thickness x:Key="ComposerInset">0,0,0,0</Thickness>
+  </UserControl.Resources>
+  <UserControl.DataTemplates>
+    <DataTemplate DataType="vm:SignInViewModel">
+      <v:SignInView Margin="{DynamicResource SafeTop}" />
+    </DataTemplate>
+    <DataTemplate DataType="vm:ShellViewModel">
+      <v:PhoneShellView DataContext="{Binding Phone}" />
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <ContentControl Content="{Binding Content}" />
+</UserControl>

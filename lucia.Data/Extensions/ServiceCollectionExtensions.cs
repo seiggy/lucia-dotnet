@@ -145,6 +145,8 @@ public static class ServiceCollectionExtensions
         builder.Services.AddSingleton<ILlmUsageStore, SqliteLlmUsageStore>();
         builder.Services.AddSingleton<IActionRecordStore, SqliteActionRecordStore>();
         builder.Services.AddSingleton<IMemoryStore, SqliteMemoryStore>();
+        builder.Services.AddSingleton<IMeetingStore, SqliteMeetingStore>();
+        builder.Services.AddSingleton<IMemberDocumentStore, SqliteMemberDocumentStore>();
 
         // luciatraces repositories
         builder.Services.AddSingleton<ITraceRepository, SqliteTraceRepository>();
@@ -216,6 +218,8 @@ public static class ServiceCollectionExtensions
         builder.Services.AddSingleton<ILlmUsageStore, PostgresLlmUsageStore>();
         builder.Services.AddSingleton<IActionRecordStore, PostgresActionRecordStore>();
         builder.Services.AddSingleton<IMemoryStore, PostgresMemoryStore>();
+        builder.Services.AddSingleton<IMeetingStore, PostgresMeetingStore>();
+        builder.Services.AddSingleton<IMemberDocumentStore, PostgresMemberDocumentStore>();
 
         // luciatraces repositories
         builder.Services.AddSingleton<ITraceRepository, PostgresTraceRepository>();

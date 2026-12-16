@@ -9,7 +9,7 @@ public partial class UsageViewModel(ShellViewModel shell) : PageViewModel(shell)
 {
     public override string Title => "Usage";
 
-    public override string Description => "Model calls and estimated cost. Local models without prices count as free.";
+    public override string Description => "Your budget, and where this month's spend went. Local models without prices count as free.";
 
     public override string IconKey => "IconGauge";
 
@@ -46,6 +46,40 @@ public partial class UsageViewModel(ShellViewModel shell) : PageViewModel(shell)
 
     public bool HasRecent => Recent.Count > 0;
 
+    public string TodayLeft => Left(Report?.Today.CostUsd, Report?.DailyBudgetUsd, "today");
+
+    public string MonthLeft => Left(Report?.Month.CostUsd, Report?.MonthlyBudgetUsd, "this month");
+
+    public ObservableCollection<UsageSliceViewModel> Slices { get; } = [];
+
+    public bool HasSlices => Slices.Count > 0;
+
+    /// <summary>agents, chats, or models.</summary>
+    [ObservableProperty]
+    private string _breakdownBy = "agents";
+
+    partial void OnBreakdownByChanged(string value) => ShowBreakdown();
+
+    [CommunityToolkit.Mvvm.Input.RelayCommand]
+    private void SetBreakdown(string by) => BreakdownBy = by;
+
+    private void ShowBreakdown()
+    {
+        Slices.Clear();
+        var breakdown = Report?.Breakdown;
+        var slices = BreakdownBy switch
+        {
+            "chats" => breakdown?.Chats,
+            "models" => breakdown?.Models,
+            _ => breakdown?.Agents,
+        } ?? [];
+        foreach (var slice in slices)
+        {
+            Slices.Add(new UsageSliceViewModel(slice, Report!.Month.CostUsd, BreakdownBy == "agents"));
+        }
+        OnPropertyChanged(nameof(HasSlices));
+    }
+
     partial void OnReportChanged(UsageReport? value) => OnPropertyChanged(string.Empty);
 
     protected override async Task LoadAsync()
@@ -57,12 +91,17 @@ public partial class UsageViewModel(ShellViewModel shell) : PageViewModel(shell)
             Recent.Add(record);
         }
         Report = report;
+        ShowBreakdown();
     }
 
     private static string Money(decimal? value) => (value ?? 0).ToString("$0.00##", CultureInfo.InvariantCulture);
 
     private static string Limit(decimal? budget, string period) =>
         budget is { } b ? $"of {Money(b)} {period}" : $"No limit {period}";
+
+    private static string Left(decimal? spent, decimal? budget, string period) => budget is { } b
+        ? (b - (spent ?? 0)) is var left and > 0 ? $"{Money(left)} left {period}" : $"Budget used up {period}"
+        : string.Empty;
 
     private static double Fraction(decimal? spent, decimal? budget) =>
         budget is > 0 ? Math.Min(1, (double)((spent ?? 0) / budget.Value)) : 0;

@@ -36,6 +36,15 @@ public sealed class FamilyMember
     /// </summary>
     public bool UseAssistantHarness { get; set; }
 
+    /// <summary>
+    /// Lets a non-administrator use tools that run code directly on their device, such as a shell.
+    /// Off by default: without it, code runs only in an isolated sandbox. Administrators always may.
+    /// </summary>
+    public bool AllowHostCodeExecution { get; set; }
+
+    /// <summary>The web addresses this member's code sandbox may reach. Empty means no network.</summary>
+    public List<string> SandboxAllowedDomains { get; set; } = [];
+
     public DateTime CreatedAt { get; init; } = DateTime.UtcNow;
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

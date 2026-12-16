@@ -10,11 +10,13 @@ public sealed class MemberActionScope : IDisposable
     private readonly MemberActionScope? _previous;
     private bool _disposed;
 
-    private MemberActionScope(FamilyMember member, ActionBroker broker)
+    private MemberActionScope(FamilyMember member, ActionBroker broker, string? conversationId, string? timeZone)
     {
+        TimeZone = timeZone;
         _previous = s_current.Value;
         Member = member;
         Broker = broker;
+        ConversationId = conversationId;
         s_current.Value = this;
     }
 
@@ -22,9 +24,16 @@ public sealed class MemberActionScope : IDisposable
 
     public ActionBroker Broker { get; }
 
+    /// <summary>The conversation this request belongs to, so model usage can be shown per chat.</summary>
+    public string? ConversationId { get; }
+
+    /// <summary>The IANA time zone the member's device reported, when it did.</summary>
+    public string? TimeZone { get; }
+
     public static MemberActionScope? Current => s_current.Value;
 
-    public static MemberActionScope Begin(FamilyMember member, ActionBroker broker) => new(member, broker);
+    public static MemberActionScope Begin(FamilyMember member, ActionBroker broker, string? conversationId = null, string? timeZone = null) =>
+        new(member, broker, conversationId, timeZone);
 
     public void Dispose()
     {

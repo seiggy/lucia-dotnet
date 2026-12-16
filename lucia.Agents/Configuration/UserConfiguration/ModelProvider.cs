@@ -73,6 +73,18 @@ public sealed class ModelProvider
     /// </summary>
     public decimal? OutputCostPerMillionTokensUsd { get; set; }
 
+    /// <summary>The model's context window in tokens, used to size context compaction and the app's context meter.</summary>
+    public int? ContextWindowTokens { get; set; }
+
+    /// <summary>The most tokens the model writes in one response.</summary>
+    public int? MaxOutputTokens { get; set; }
+
+    /// <summary>The model accepts a reasoning effort (low, medium, high), so members can pick one.</summary>
+    public bool SupportsReasoning { get; set; }
+
+    /// <summary>The model reads images, so attached photos reach it as images rather than as a note.</summary>
+    public bool SupportsVision { get; set; }
+
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;

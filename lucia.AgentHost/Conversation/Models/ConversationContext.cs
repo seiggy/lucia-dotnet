@@ -66,5 +66,9 @@ public sealed record ConversationContext
 
     [JsonPropertyName("location")]
     public string? Location { get; init; }
+
+    /// <summary>The device's IANA time zone, such as <c>America/Chicago</c>; automations the assistant creates use it.</summary>
+    [JsonPropertyName("timeZone")]
+    public string? TimeZone { get; init; }
 }
 

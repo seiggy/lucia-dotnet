@@ -13,7 +13,7 @@ COPY lucia-dashboard/ .
 RUN npm run build
 
 # .NET build stage
-FROM mcr.microsoft.com/dotnet/sdk:10.0.403@sha256:de4fe90a98845d75910b9769662465c84de1a934665c431279d1382b2bddc02b AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS build
 WORKDIR /src
 
 # Copy solution and project files for restore
@@ -51,7 +51,7 @@ RUN dotnet publish lucia.AgentHost/lucia.AgentHost.csproj \
     /p:CpuOnly=true
 
 # Runtime stage — slim aspnet image, no GPU libs
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.14@sha256:de0ee358cdd672f7017a003bed21e9ac9ed48a27c922a59b18175b6e82fa7fee
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16@sha256:70aed2775011f119f2f2cca25a498b252db7bd67e6a683fd2b76ac729c21e784
 ARG VERSION=development
 ENV LUCIA_VERSION=${VERSION}
 WORKDIR /app

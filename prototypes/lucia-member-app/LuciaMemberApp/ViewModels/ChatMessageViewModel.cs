@@ -33,4 +33,11 @@ public sealed class ChatMessageViewModel(string text, bool isUser, string kind =
     };
 
     public bool HasNote => Note is not null;
+
+    /// <summary>Files the member sent with this message, shown in their bubble.</summary>
+    public IReadOnlyList<PendingAttachmentViewModel> Attachments { get; init; } = [];
+
+    public bool HasAttachments => Attachments.Count > 0;
+
+    public bool HasText => Text.Length > 0;
 }

@@ -403,12 +403,20 @@ public sealed class FamilyMemberService(
             }
         }
 
+        var (sandboxDomains, domainError) = SandboxDomains.Normalize(request.SandboxAllowedDomains ?? member.SandboxAllowedDomains);
+        if (domainError is not null)
+        {
+            return domainError;
+        }
+
         member.DisplayName = name;
         member.Role = request.Role;
         member.GuardianIds = guardianIds;
         member.BirthYear = request.BirthYear;
         member.IsActive = request.IsActive ?? member.IsActive;
         member.UseAssistantHarness = request.UseAssistantHarness ?? member.UseAssistantHarness;
+        member.AllowHostCodeExecution = request.AllowHostCodeExecution ?? member.AllowHostCodeExecution;
+        member.SandboxAllowedDomains = sandboxDomains!;
         member.AccessExpiresAt = request.AccessExpiresAt?.ToUniversalTime();
         member.UpdatedAt = now;
         return null;

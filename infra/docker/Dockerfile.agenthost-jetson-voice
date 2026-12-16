@@ -313,7 +313,7 @@ RUN npm run build
 # Requires that fix to be merged; a plain `--runtime linux-arm64` must resolve the
 # arm64 native package (not the x64-only Gpu.Linux).
 # ============================================================================
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.403@sha256:de4fe90a98845d75910b9769662465c84de1a934665c431279d1382b2bddc02b AS dotnet-publish
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0.405@sha256:8e275ae10c1e25bad09a33afd15ae38a96fb8c7b7183b3a158a35d58e4dd46da AS dotnet-publish
 WORKDIR /src
 
 COPY ["Directory.Build.props", "."]
@@ -406,7 +406,7 @@ RUN set -eux; \
 # NO apt (removes runtime apt mutability): healthcheck uses a digest-pinned static
 # busybox; ca-certificates ship in the Microsoft aspnet base for outbound TLS.
 # ============================================================================
-FROM mcr.microsoft.com/dotnet/aspnet:10.0.14-noble-arm64v8@sha256:bfdb8a0389d3f274f8f5fe95b9b8fc2249084047a07e7d927b91fbcc6e46b68c AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0.16-noble-arm64v8@sha256:bf733352ce8c59436fb50144bffe5fe3ab824ad85f7a81e6ad3659d6af48db40 AS runtime
 ARG VERSION=development
 ENV LUCIA_VERSION=${VERSION}
 WORKDIR /app

@@ -79,6 +79,8 @@ public sealed class AgentTracingChatClient : DelegatingChatClient
         ChatOptions? options = null,
         CancellationToken cancellationToken = default)
     {
+        // Attributes the member's model usage to this agent.
+        using var usageAgent = lucia.Agents.Family.UsageAgentScope.Begin(_agentId);
         if (!_traceOptions.Enabled)
         {
             ResetAccumulators();

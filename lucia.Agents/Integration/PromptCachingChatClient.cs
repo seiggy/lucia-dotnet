@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using lucia.Agents.Abstractions;
 using lucia.Agents.Models;
+using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 
@@ -335,15 +336,17 @@ public sealed class PromptCachingChatClient : DelegatingChatClient
     }
 
     /// <summary>
-    /// Extracts the last non-empty line from the last user message.
+    /// Extracts the last non-empty line from the last user message the person sent.
     /// User messages are often prefixed with HA context data — the actual
-    /// user request is on the final line.
+    /// user request is on the final line. Context providers (personal memory, recalled
+    /// facts) and chat history add user-role messages after it; those are skipped, or
+    /// every request carrying the same memories would share one semantic cache entry.
     /// </summary>
     private static string ExtractLastUserText(IList<ChatMessage> messages)
     {
         for (var i = messages.Count - 1; i >= 0; i--)
         {
-            if (messages[i].Role != ChatRole.User || string.IsNullOrWhiteSpace(messages[i].Text))
+            if (messages[i].Role != ChatRole.User || string.IsNullOrWhiteSpace(messages[i].Text) || IsAddedContext(messages[i]))
                 continue;
 
             var lines = messages[i].Text.Split(["\r\n", "\n"], StringSplitOptions.None);
@@ -357,6 +360,11 @@ public sealed class PromptCachingChatClient : DelegatingChatClient
         return "(no user message)";
     }
 
+    private static bool IsAddedContext(ChatMessage message)
+    {
+        var source = message.GetAgentRequestMessageSourceType();
+        return source == AgentRequestMessageSourceType.AIContextProvider || source == AgentRequestMessageSourceType.ChatHistory;
+    }
     /// <summary>
     /// Strips volatile HA context fields (timestamp, day_of_week) from text
     /// so the stored display prompt doesn't include per-request noise.

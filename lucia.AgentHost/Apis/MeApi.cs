@@ -36,6 +36,7 @@ public static class MeApi
         group.MapGet("/usage", GetUsageAsync);
         group.MapGet("/sessions", ListSessionsAsync);
         group.MapGet("/sessions/{conversationId}", GetSessionAsync);
+        group.MapGet("/sessions/{conversationId}/context", GetSessionContextAsync);
         group.MapPost("/sessions/{conversationId}/archive", (string conversationId, ClaimsPrincipal user, ChatHistoryProvider history, HttpContext http) =>
             SetArchivedAsync(conversationId, archived: true, user, history, http));
         group.MapDelete("/sessions/{conversationId}/archive", (string conversationId, ClaimsPrincipal user, ChatHistoryProvider history, HttpContext http) =>
@@ -76,6 +77,10 @@ public static class MeApi
                 name = p.Name,
                 model = p.ModelName,
                 isDefault = string.Equals(p.Id, controls.PreferredProviderId, StringComparison.Ordinal),
+                contextWindowTokens = p.ContextWindowTokens,
+                maxOutputTokens = p.MaxOutputTokens,
+                supportsReasoning = p.SupportsReasoning,
+                supportsVision = p.SupportsVision,
             }));
     }
 
@@ -86,12 +91,20 @@ public static class MeApi
         ClaimsPrincipal user,
         bool? archived,
         ChatHistoryProvider history,
+        lucia.AgentHost.DeviceTools.DeviceLinkRegistry links,
+        lucia.AgentHost.CustomAgents.CustomAgentService agents,
+        lucia.AgentHost.Automations.AutomationService automations,
+        lucia.AgentHost.DeviceTools.ConversationPages pages,
         HttpContext httpContext)
     {
         httpContext.Response.Headers.CacheControl = "no-store";
-        var userId = MemberAppRequest.HistoryUserId(MemberId(user));
+        var memberId = MemberId(user);
+        var userId = MemberAppRequest.HistoryUserId(memberId);
         var turns = await history.GetTurnsAsync(userId, MaxHistoryTurns, httpContext.RequestAborted).ConfigureAwait(false);
         var archivedIds = await history.GetArchivedAsync(userId, httpContext.RequestAborted).ConfigureAwait(false);
+        var agentIds = await agents.AgentsByConversationAsync(memberId, httpContext.RequestAborted).ConfigureAwait(false);
+        var automationRuns = await automations.RunsByConversationAsync(memberId, httpContext.RequestAborted).ConfigureAwait(false);
+        var pageUrls = await pages.ByConversationAsync(memberId, httpContext.RequestAborted).ConfigureAwait(false);
         var wantArchived = archived == true;
         var sessions = turns
             .Where(turn => turn.ConversationId is not null && archivedIds.Contains(turn.ConversationId) == wantArchived)
@@ -103,6 +116,13 @@ public static class MeApi
                 startedAt = group.First().CreatedAt,
                 lastActiveAt = group.Last().CreatedAt,
                 turnCount = group.Count(),
+                // The device this chat's tools run on, while the server remembers it.
+                deviceId = links.HomeOf(memberId, group.Key),
+                agentId = agentIds.GetValueOrDefault(group.Key),
+                // The page the chat last opened in the app's browser, so any device can reopen it.
+                pageUrl = pageUrls.GetValueOrDefault(group.Key),
+                automationId = automationRuns.TryGetValue(group.Key, out var run) ? run.AutomationId : null,
+                unread = automationRuns.TryGetValue(group.Key, out var unreadRun) && unreadRun.Unread,
             })
             .OrderByDescending(session => session.lastActiveAt);
         return Results.Ok(sessions);
@@ -196,6 +216,8 @@ public static class MeApi
         return identities
             .Where(link => link.Kind == MemberIdentityKind.SpeakerProfile)
             .Select(link => link.Subject)
+            // App chats without a linked voice keep their own memories; see MemberMemory.
+            .Append(MemberAppRequest.HistoryUserId(memberId))
             .ToList();
     }
 
@@ -221,6 +243,12 @@ public static class MeApi
             displayName = member.DisplayName,
             role = member.Role,
             guardianIds = member.GuardianIds,
+            codeExecution = new
+            {
+                hostAllowed = HostCodeExecution.IsAllowed(member),
+                sandboxAllowedDomains = member.SandboxAllowedDomains,
+                serverSandbox = httpContext.RequestServices.GetService<lucia.AgentHost.CodeExecution.ServerCodeSandbox>()?.IsAvailable ?? false,
+            },
         });
     }
 
@@ -285,6 +313,10 @@ public static class MeApi
         int? limit,
         FamilyMemberService family,
         IFamilyMemberStore members,
+        ILlmUsageStore usageStore,
+        ChatHistoryProvider history,
+        IModelProviderRepository providers,
+        TimeProvider timeProvider,
         HttpContext httpContext)
     {
         var ct = httpContext.RequestAborted;
@@ -303,6 +335,41 @@ public static class MeApi
             dailyBudgetUsd = member.LlmControls.DailyBudgetUsd,
             monthlyBudgetUsd = member.LlmControls.MonthlyBudgetUsd,
             recent = usage.Value.Recent,
+            breakdown = MemberUsageBreakdown.Build(
+                await usageStore.ListSinceAsync(memberId, UsagePeriods.StartOfMonthUtc(timeProvider), cancellationToken: ct).ConfigureAwait(false),
+                await ChatTitlesAsync(history, memberId, ct).ConfigureAwait(false),
+                (await providers.GetEnabledProvidersAsync(ct).ConfigureAwait(false)).ToDictionary(p => p.Id, p => p.Name)),
+        });
+    }
+
+    private static async Task<Dictionary<string, string>> ChatTitlesAsync(ChatHistoryProvider history, string memberId, CancellationToken ct) =>
+        (await history.GetTurnsAsync(MemberAppRequest.HistoryUserId(memberId), MaxHistoryTurns, ct).ConfigureAwait(false))
+            .Where(turn => turn.ConversationId is not null)
+            .GroupBy(turn => turn.ConversationId!)
+            .ToDictionary(group => group.Key, group => Truncate(group.First().UserMessage, MaxTitleLength));
+
+    /// <summary>How full a chat's context is: the latest model call's tokens against that model's window.</summary>
+    private static async Task<IResult> GetSessionContextAsync(
+        string conversationId,
+        ClaimsPrincipal user,
+        ILlmUsageStore usageStore,
+        IModelProviderRepository providers,
+        HttpContext httpContext)
+    {
+        var ct = httpContext.RequestAborted;
+        httpContext.Response.Headers.CacheControl = "no-store";
+        var latest = (await usageStore.ListRecentAsync(MemberId(user), 500, ct).ConfigureAwait(false))
+            .FirstOrDefault(record => record.ConversationId == conversationId);
+        if (latest is null)
+        {
+            return Results.Ok(new { usedTokens = 0L, windowTokens = (int?)null, model = (string?)null });
+        }
+        var provider = (await providers.GetEnabledProvidersAsync(ct).ConfigureAwait(false)).FirstOrDefault(p => p.Id == latest.ProviderId);
+        return Results.Ok(new
+        {
+            usedTokens = latest.InputTokens + latest.OutputTokens,
+            windowTokens = provider?.ContextWindowTokens,
+            model = provider?.Name ?? latest.Model,
         });
     }
 

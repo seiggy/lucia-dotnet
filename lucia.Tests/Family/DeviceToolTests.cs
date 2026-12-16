@@ -71,7 +71,7 @@ public sealed class DeviceToolTests : IDisposable
         using var coordinator = new StubChatClient([Call("ClickElement"), EchoToolResult]);
         var (response, run) = await StartAsync(_adult, "ClickElement", coordinator);
 
-        var call = await run.NextCallAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        var call = (await run.NextPromptAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(10))).Call;
         Assert.Equal("ClickElement", call.Name);
         Assert.Equal(4, call.Arguments.GetProperty("element").GetInt32());
         Assert.True(run.TryComplete(call.CallId, DeviceToolResult.Ok("Clicked Save in Untitled - Notepad.")));
@@ -81,6 +81,32 @@ public sealed class DeviceToolTests : IDisposable
         Assert.Equal(ActionStatus.Succeeded, audit.Status);
         Assert.Equal(RolePresets.DeviceAgentId, audit.AgentId);
         Assert.Equal("ClickElement", audit.CapabilityId);
+    }
+
+    [Fact]
+    public async Task AnOpenedPage_IsReportedWithItsChat_SoOtherDevicesCanReopenIt()
+    {
+        (string Conversation, string Url)? opened = null;
+        var run = new DeviceRun(_adult.Id, "alex-pc", [Tool("OpenWebPage")]) { PageOpened = (conversation, url) => opened = (conversation, url) };
+        using var coordinator = new StubChatClient([
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant, [
+                new FunctionCallContent("call-1", "OpenWebPage", new Dictionary<string, object?> { ["url"] = "https://example.com/deals" }),
+            ])),
+            EchoToolResult,
+        ]);
+        var harness = AssistantHarnessFactory.Create(coordinator, [], [], NullLoggerFactory.Instance, [new DeviceToolFunction(Tool("OpenWebPage"))]);
+        Task<AgentResponse> response;
+        using (MemberActionScope.Begin(_adult, _broker, conversationId: "chat-1"))
+        using (DeviceRunScope.Begin(run))
+        {
+            response = Task.Run(() => harness.RunAsync("open the deals page"));
+        }
+
+        var call = (await run.NextPromptAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(10))).Call;
+        run.TryComplete(call.CallId, DeviceToolResult.Ok("Opened Deals."));
+        await response.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal(("chat-1", "https://example.com/deals"), opened);
     }
 
     [Fact]
@@ -99,7 +125,7 @@ public sealed class DeviceToolTests : IDisposable
         using var coordinator = new StubChatClient([Call("ClickElement"), EchoToolResult]);
         var (response, run) = await StartAsync(_adult, "ClickElement", coordinator);
 
-        var call = await run.NextCallAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        var call = (await run.NextPromptAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(10))).Call;
         run.TryComplete(call.CallId, DeviceToolResult.Declined());
 
         Assert.Contains("declined", (await response.WaitAsync(TimeSpan.FromSeconds(10))).Text);
@@ -112,11 +138,39 @@ public sealed class DeviceToolTests : IDisposable
         using var coordinator = new StubChatClient([Call("ReadWindow"), EchoToolResult]);
         var (response, run) = await StartAsync(_adult, "ReadWindow", coordinator);
 
-        var call = await run.NextCallAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(10));
+        var call = (await run.NextPromptAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(10))).Call;
         run.TryComplete(call.CallId, DeviceToolResult.Ok("1 Button \"Save\""));
 
         Assert.Contains("Save", (await response.WaitAsync(TimeSpan.FromSeconds(10))).Text);
         Assert.Empty(await _actions.ListForRequesterAsync(_adult.Id, 10));
+    }
+
+    [Theory]
+    [InlineData("RunShellCommand")]
+    [InlineData("RunSkillScript")]
+    public async Task HostCodeExecution_IsRefusedForNonAdminsAnAdministratorHasNotAllowed(string tool)
+    {
+        using var coordinator = new StubChatClient([Call(tool), EchoToolResult]);
+        var (response, run) = await StartAsync(_adult, tool, coordinator);
+
+        Assert.Contains("isolated sandbox", (await response.WaitAsync(TimeSpan.FromSeconds(10))).Text);
+        Assert.False(run.HasPendingCall);
+    }
+
+    [Fact]
+    public async Task HostCodeExecution_ReachesTheDeviceForAdministratorsAndAllowedMembers()
+    {
+        var allowed = new FamilyMember { Id = "kim", DisplayName = "Kim", Role = FamilyRole.Adult, AllowHostCodeExecution = true };
+        var admin = new FamilyMember { Id = "pat", DisplayName = "Pat", Role = FamilyRole.Administrator };
+        foreach (var member in new[] { allowed, admin })
+        {
+            using var coordinator = new StubChatClient([Call("RunShellCommand"), EchoToolResult]);
+            var (response, run) = await StartAsync(member, "RunShellCommand", coordinator);
+
+            var call = (await run.NextPromptAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(10))).Call;
+            run.TryComplete(call.CallId, DeviceToolResult.Ok("exit code 0"));
+            Assert.Contains("exit code 0", (await response.WaitAsync(TimeSpan.FromSeconds(10))).Text);
+        }
     }
 }
 

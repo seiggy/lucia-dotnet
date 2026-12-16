@@ -17,6 +17,9 @@ public sealed class DeviceToolFunction(DeviceToolDeclaration declaration) : AIFu
         [ActionBrokerAgentBuilderExtensions.DelegatedAgentProperty] = RolePresets.DeviceAgentId,
     };
 
+    /// <summary>The member app's browser tool; the pages it opens are remembered per chat.</summary>
+    public const string OpenWebPageTool = "OpenWebPage";
+
     public override string Name => declaration.Name;
 
     public override string Description => declaration.Description;
@@ -30,6 +33,17 @@ public sealed class DeviceToolFunction(DeviceToolDeclaration declaration) : AIFu
         if (DeviceRunScope.Current is not { } run || MemberActionScope.Current is not { } scope)
         {
             return "That device isn't connected right now.";
+        }
+
+        if (HostCodeExecution.IsHostCodeTool(Name) && !HostCodeExecution.IsAllowed(scope.Member))
+        {
+            return HostCodeExecution.RefusalMessage;
+        }
+
+        if (AutomationPolicyScope.Current is { } automation && arguments.TryGetValue("url", out var url) && url?.ToString() is { } address
+            && automation.SiteRefusal(address) is { } siteRefusal)
+        {
+            return siteRefusal;
         }
 
         var outcome = await scope.Broker
@@ -51,6 +65,12 @@ public sealed class DeviceToolFunction(DeviceToolDeclaration declaration) : AIFu
         if (record is not null)
         {
             await scope.Broker.CompleteAsync(record, result.Succeeded, $"{result.Status}: {result.Output}", CancellationToken.None).ConfigureAwait(false);
+        }
+
+        if (result.Status == DeviceToolResult.OkStatus && Name == OpenWebPageTool && scope.ConversationId is { } conversationId
+            && arguments.TryGetValue("url", out var opened) && opened?.ToString() is { Length: > 0 } page)
+        {
+            run.PageOpened?.Invoke(conversationId, page);
         }
 
         return result.Status switch

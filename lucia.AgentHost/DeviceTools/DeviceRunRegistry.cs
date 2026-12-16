@@ -12,7 +12,7 @@ namespace lucia.AgentHost.DeviceTools;
 /// </summary>
 public sealed class DeviceRunRegistry
 {
-    public static readonly TimeSpan RunLifetime = TimeSpan.FromMinutes(10);
+    public static readonly TimeSpan RunLifetime = TimeSpan.FromDays(7);
 
     private readonly ConcurrentDictionary<string, DeviceRunHandle> _runs = new(StringComparer.Ordinal);
 
@@ -40,10 +40,10 @@ public sealed class DeviceRunRegistry
     public async Task<DeviceRunStep> NextStepAsync(DeviceRunHandle handle, CancellationToken cancellationToken)
     {
         using var waiting = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        var call = handle.Run.NextCallAsync(waiting.Token).AsTask();
-        if (await Task.WhenAny(handle.Processing, call).ConfigureAwait(false) == call)
+        var prompt = handle.Run.NextPromptAsync(waiting.Token).AsTask();
+        if (await Task.WhenAny(handle.Processing, prompt).ConfigureAwait(false) == prompt)
         {
-            return DeviceRunStep.ToolCall(await call.ConfigureAwait(false));
+            return DeviceRunStep.Next(await prompt.ConfigureAwait(false));
         }
 
         // Cancel the read so an abandoned waiter can't swallow a later call.

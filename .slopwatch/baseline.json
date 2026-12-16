@@ -1,0 +1,1457 @@
+{
+  "version": 1,
+  "createdAt": "2026-12-16T15:21:37.6807836+00:00",
+  "updatedAt": "2026-12-16T15:21:37.682749+00:00",
+  "description": "Initial baseline created by 'slopwatch init' on 2026-12-16 15:21:37 UTC",
+  "entries": [
+    {
+      "hash": "7e8e5f804ecba4b0",
+      "ruleId": "SW005",
+      "filePath": "Directory.Packages.props",
+      "lineNumber": 5,
+      "codeSnippet": "<NoWarn>$(NoWarn);NU1507</NoWarn>",
+      "message": "Adding warnings to NoWarn: NU1507",
+      "baselinedAt": "2026-12-16T15:21:37.682384+00:00"
+    },
+    {
+      "hash": "768b196985eb1f6c",
+      "ruleId": "SW005",
+      "filePath": ".worktrees/feat-agnostic-data-provider/Directory.Packages.props",
+      "lineNumber": 5,
+      "codeSnippet": "<NoWarn>$(NoWarn);NU1507</NoWarn>",
+      "message": "Adding warnings to NoWarn: NU1507",
+      "baselinedAt": "2026-12-16T15:21:37.6824583+00:00"
+    },
+    {
+      "hash": "6c8a881785b0a0fb",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.AgentHost/Apis/ActivityApi.cs",
+      "lineNumber": 76,
+      "codeSnippet": "catch (OperationCanceledException) when (ct.IsCancellationRequested)\n        {\n            // Client disconnected — normal SSE lifecycle, not an error\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824702+00:00"
+    },
+    {
+      "hash": "0b3ac024fb24f7cf",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.AgentHost/Apis/BackgroundTaskApi.cs",
+      "lineNumber": 56,
+      "codeSnippet": "catch (OperationCanceledException) when (!ct.IsCancellationRequested)\n                    {\n                        // Heartbeat timeout — send current state anyway to keep connection alive\n                    }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824736+00:00"
+    },
+    {
+      "hash": "de82196055ccdb3c",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.AgentHost/Apis/ConversationApi.cs",
+      "lineNumber": 143,
+      "codeSnippet": "catch (OperationCanceledException)\n        {\n            // Client disconnected — nothing to send\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824804+00:00"
+    },
+    {
+      "hash": "cb3cb23805ef5199",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.AgentHost/Apis/EntityLocationCacheApi.cs",
+      "lineNumber": 102,
+      "codeSnippet": "catch (OperationCanceledException) when (ct.IsCancellationRequested)\n        {\n            // Client disconnected.\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824827+00:00"
+    },
+    {
+      "hash": "4fc67bc7d78d1b7e",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.AgentHost/Apis/SkillOptimizerApi.cs",
+      "lineNumber": 281,
+      "codeSnippet": "catch (System.Text.Json.JsonException)\n        {\n            // Not valid JSON — ignore gracefully\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824846+00:00"
+    },
+    {
+      "hash": "cac598a23c0565ba",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.AgentHost/Apis/WyomingSessionApi.cs",
+      "lineNumber": 69,
+      "codeSnippet": "catch (OperationCanceledException) when (ct.IsCancellationRequested)\n        {\n            // Client disconnected — normal SSE lifecycle\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824868+00:00"
+    },
+    {
+      "hash": "b4a6780c95fa239a",
+      "ruleId": "SW005",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Agents/lucia.Agents.csproj",
+      "lineNumber": 3,
+      "codeSnippet": "<NoWarn>SKEXP0110;SKEXP0001;SKEXP0010</NoWarn>",
+      "message": "Setting NoWarn to suppress warnings: SKEXP0110;SKEXP0001;SKEXP0010",
+      "baselinedAt": "2026-12-16T15:21:37.6824887+00:00"
+    },
+    {
+      "hash": "131184b03ca6e11d",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Agents/Agents/OrchestratorAgent.cs",
+      "lineNumber": 260,
+      "codeSnippet": "catch (JsonException)\r\n        {\r\n            // Malformed context block — fall through\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824921+00:00"
+    },
+    {
+      "hash": "c46395f520a408e8",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Agents/GitHubCopilot/CopilotConnectService.cs",
+      "lineNumber": 73,
+      "codeSnippet": "catch { /* best-effort cleanup */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824947+00:00"
+    },
+    {
+      "hash": "f7152630a1c43ef7",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Agents/Skills/FanControlSkill.cs",
+      "lineNumber": 744,
+      "codeSnippet": "catch (JsonException)\n        {\n            // Swallow parse failures\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824964+00:00"
+    },
+    {
+      "hash": "d153e9fa4fb3fd7a",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.HomeAssistant/Services/HomeAssistantClient.cs",
+      "lineNumber": 53,
+      "codeSnippet": "catch (InvalidOperationException)\n            {\n                // HttpClient already started — BaseAddress is immutable now.\n                // This is expected when config changes after first use.\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824984+00:00"
+    },
+    {
+      "hash": "e560d4bdc9fbfba8",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.HomeAssistant/Services/HomeAssistantClient.cs",
+      "lineNumber": 691,
+      "codeSnippet": "catch\n                {\n                    // Best-effort close; don't mask the real exception\n                }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6824998+00:00"
+    },
+    {
+      "hash": "9e0c7eb6780a0f1f",
+      "ruleId": "SW005",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/lucia.Tests.csproj",
+      "lineNumber": 7,
+      "codeSnippet": "<NoWarn>$(NoWarn);NU1510</NoWarn>",
+      "message": "Adding warnings to NoWarn: NU1510",
+      "baselinedAt": "2026-12-16T15:21:37.6825012+00:00"
+    },
+    {
+      "hash": "78e7d3dcd9fa1546",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/PluginUpdateDetectionTests.cs",
+      "lineNumber": 40,
+      "codeSnippet": "catch { /* best-effort cleanup */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825026+00:00"
+    },
+    {
+      "hash": "10d0bec32a7d462f",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Conversation/ResponseTemplateRendererTests.cs",
+      "lineNumber": 127,
+      "codeSnippet": "Task.Delay(1)",
+      "message": "Test uses Task.Delay(1) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6825038+00:00"
+    },
+    {
+      "hash": "2317e8c3c1d37ba8",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Data/SqliteConnectionFactoryTests.cs",
+      "lineNumber": 71,
+      "codeSnippet": "catch { /* best-effort cleanup */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825052+00:00"
+    },
+    {
+      "hash": "06c91eb3f2d9aa34",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Data/SqliteTestHelper.cs",
+      "lineNumber": 58,
+      "codeSnippet": "catch { /* best-effort cleanup */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825066+00:00"
+    },
+    {
+      "hash": "a2a8206ca38ac31a",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Diagnostics/EmbeddingMatchingTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable CS0618 // Testing obsolete methods until migrated",
+      "message": "#pragma warning disable for warnings CS0618 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825079+00:00"
+    },
+    {
+      "hash": "358fc15127f1ff94",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/A2AToolCallEvaluator.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825092+00:00"
+    },
+    {
+      "hash": "cf5f69f71d587537",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/A2AToolCallEvaluatorContext.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825105+00:00"
+    },
+    {
+      "hash": "bcead184ba9202b2",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/AgentEvalTestBase.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825119+00:00"
+    },
+    {
+      "hash": "2af24d8bd98328d4",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/ChatHistoryCapture.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825131+00:00"
+    },
+    {
+      "hash": "7d162fdbff4ff1b9",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/EvalTestFixture.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825143+00:00"
+    },
+    {
+      "hash": "0036357ff008b5ae",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/FindLightSkillEvalTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825155+00:00"
+    },
+    {
+      "hash": "def08592d65ee58f",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/FindLightSkillEvalTests.cs",
+      "lineNumber": 2,
+      "codeSnippet": "#pragma warning disable CS0618 // Testing obsolete methods until migrated",
+      "message": "#pragma warning disable for warnings CS0618 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825181+00:00"
+    },
+    {
+      "hash": "8f9f667e32d068c6",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/KeyedModelResolutionTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825201+00:00"
+    },
+    {
+      "hash": "9e903088f872bfec",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/LatencyEvaluator.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825212+00:00"
+    },
+    {
+      "hash": "c4dad42fe2fb6a14",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/LatencyEvaluatorContext.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.682523+00:00"
+    },
+    {
+      "hash": "1e72df7b16c8de46",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/LightAgentEvalTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825244+00:00"
+    },
+    {
+      "hash": "3f0dda852ae52941",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/MusicAgentEvalTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825255+00:00"
+    },
+    {
+      "hash": "bf306c5bf4bb21a4",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/OrchestratorEvalTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825267+00:00"
+    },
+    {
+      "hash": "0f93aefe60e4234c",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/SmartHomeToolCallEvaluator.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825279+00:00"
+    },
+    {
+      "hash": "d5b68b3271e0e564",
+      "ruleId": "SW002",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Orchestration/SmartHomeToolCallEvaluatorContext.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6825293+00:00"
+    },
+    {
+      "hash": "c1f1b517eabb444a",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Plugins/PluginSystemTests.cs",
+      "lineNumber": 26,
+      "codeSnippet": "catch { /* best-effort cleanup */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825305+00:00"
+    },
+    {
+      "hash": "5caa942f7bb24173",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/ScheduledTasks/AlarmScheduledTaskTests.cs",
+      "lineNumber": 204,
+      "codeSnippet": "catch (OperationCanceledException)\n        {\n            // External cancellation may propagate — that's acceptable\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825322+00:00"
+    },
+    {
+      "hash": "e9ade59a72478546",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/ScheduledTasks/ScheduledTaskRecoveryServiceTests.cs",
+      "lineNumber": 38,
+      "codeSnippet": "Task.Delay(100)",
+      "message": "Test uses Task.Delay(100) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6825335+00:00"
+    },
+    {
+      "hash": "d8783fda639875d5",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/ScheduledTasks/ScheduledTaskServiceTests.cs",
+      "lineNumber": 53,
+      "codeSnippet": "Task.Delay(200)",
+      "message": "Test uses Task.Delay(200) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6825388+00:00"
+    },
+    {
+      "hash": "b038fe82d3e48011",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Services/TaskPersistenceMetricsTests.cs",
+      "lineNumber": 190,
+      "codeSnippet": "Task.Delay(100)",
+      "message": "Test uses Task.Delay(100) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6825411+00:00"
+    },
+    {
+      "hash": "c29016cce3261cc9",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Training/TraceCaptureObserverTests.cs",
+      "lineNumber": 67,
+      "codeSnippet": "Task.Delay(200)",
+      "message": "Test uses Task.Delay(200) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6825425+00:00"
+    },
+    {
+      "hash": "85f22658049a2583",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Wyoming/AudioClipServiceTests.cs",
+      "lineNumber": 44,
+      "codeSnippet": "Task.Delay(50)",
+      "message": "Test uses Task.Delay(50) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6825493+00:00"
+    },
+    {
+      "hash": "bf3867c6a666a081",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Wyoming/SessionEventBusTests.cs",
+      "lineNumber": 29,
+      "codeSnippet": "catch (OperationCanceledException) { }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825516+00:00"
+    },
+    {
+      "hash": "081ca08f7c7b7d30",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Wyoming/SessionEventBusTests.cs",
+      "lineNumber": 24,
+      "codeSnippet": "Task.Delay(50)",
+      "message": "Test uses Task.Delay(50) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6825559+00:00"
+    },
+    {
+      "hash": "c873ef172bfac548",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Wyoming/SpeechEnhancementValidationTests.cs",
+      "lineNumber": 457,
+      "codeSnippet": "Thread.Sleep(20)",
+      "message": "Test uses Thread.Sleep(20) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6825597+00:00"
+    },
+    {
+      "hash": "b38b73ad40e8b51b",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Wyoming/WyomingEdgeCaseTests.cs",
+      "lineNumber": 417,
+      "codeSnippet": "Task.Delay(25)",
+      "message": "Test uses Task.Delay(25) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6825608+00:00"
+    },
+    {
+      "hash": "4f0a5562e4629c0a",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Wyoming/WyomingProtocolComplianceTests.cs",
+      "lineNumber": 208,
+      "codeSnippet": "Task.Delay(100)",
+      "message": "Test uses Task.Delay(100) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6825621+00:00"
+    },
+    {
+      "hash": "2e5b085b176b2170",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 715,
+      "codeSnippet": "catch (ObjectDisposedException) { /* Expected — client closed the connection */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825634+00:00"
+    },
+    {
+      "hash": "8d296c7013db5a60",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 716,
+      "codeSnippet": "catch (IOException) { /* Expected — connection reset */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825648+00:00"
+    },
+    {
+      "hash": "deb403c1a83f6e40",
+      "ruleId": "SW004",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 658,
+      "codeSnippet": "Task.Delay(chunkDurationMs, cts.Token)",
+      "message": "Test uses Task.Delay(chunkDurationMs) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.682566+00:00"
+    },
+    {
+      "hash": "e274f6d557c7c8bb",
+      "ruleId": "SW005",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Wyoming/lucia.Wyoming.csproj",
+      "lineNumber": 4,
+      "codeSnippet": "<NoWarn>$(NoWarn);NU1510;EXTEXP0001</NoWarn>",
+      "message": "Adding warnings to NoWarn: NU1510;EXTEXP0001",
+      "baselinedAt": "2026-12-16T15:21:37.6825672+00:00"
+    },
+    {
+      "hash": "cead0e14dbb77a72",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Wyoming/Diarization/AudioClipService.cs",
+      "lineNumber": 221,
+      "codeSnippet": "catch (JsonException)\n            {\n                // Skip corrupt metadata\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.682569+00:00"
+    },
+    {
+      "hash": "1fc61f875da4e91f",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Wyoming/Diarization/CachedSpeakerProfileStore.cs",
+      "lineNumber": 85,
+      "codeSnippet": "catch (RedisException) { /* fall through */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825704+00:00"
+    },
+    {
+      "hash": "480eb05a7ddb2e58",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Wyoming/Stt/GraniteTokenizer.cs",
+      "lineNumber": 222,
+      "codeSnippet": "catch\n        {\n            // Non-critical: config.json parsing failure doesn't block tokenizer operation\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825718+00:00"
+    },
+    {
+      "hash": "5af475e480a56098",
+      "ruleId": "SW003",
+      "filePath": ".worktrees/feat-agnostic-data-provider/lucia.Wyoming/Wyoming/WyomingServer.cs",
+      "lineNumber": 137,
+      "codeSnippet": "catch (OperationCanceledException) when (ct.IsCancellationRequested)\n        {\n            // Server shutting down — not an error\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825734+00:00"
+    },
+    {
+      "hash": "a33c8fccd865ebf6",
+      "ruleId": "SW003",
+      "filePath": "lucia.AgentHost/Apis/ActivityApi.cs",
+      "lineNumber": 78,
+      "codeSnippet": "catch (OperationCanceledException) when (ct.IsCancellationRequested)\r\n        {\r\n            // Client disconnected — normal SSE lifecycle, not an error\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825757+00:00"
+    },
+    {
+      "hash": "ef97e02f190d84e6",
+      "ruleId": "SW003",
+      "filePath": "lucia.AgentHost/Apis/BackgroundTaskApi.cs",
+      "lineNumber": 56,
+      "codeSnippet": "catch (OperationCanceledException) when (!ct.IsCancellationRequested)\r\n                    {\r\n                        // Heartbeat timeout — send current state anyway to keep connection alive\r\n                    }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825777+00:00"
+    },
+    {
+      "hash": "50ddfbf1ca9a9f00",
+      "ruleId": "SW003",
+      "filePath": "lucia.AgentHost/Apis/CommandTraceApi.cs",
+      "lineNumber": 117,
+      "codeSnippet": "catch (OperationCanceledException) when (ct.IsCancellationRequested)\r\n        {\r\n            // Client disconnected\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825792+00:00"
+    },
+    {
+      "hash": "c9944d3964cd38cc",
+      "ruleId": "SW003",
+      "filePath": "lucia.AgentHost/Apis/EntityLocationCacheApi.cs",
+      "lineNumber": 102,
+      "codeSnippet": "catch (OperationCanceledException) when (ct.IsCancellationRequested)\r\n        {\r\n            // Client disconnected.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825809+00:00"
+    },
+    {
+      "hash": "bd007aa6da60b71a",
+      "ruleId": "SW003",
+      "filePath": "lucia.AgentHost/Apis/SkillOptimizerApi.cs",
+      "lineNumber": 281,
+      "codeSnippet": "catch (System.Text.Json.JsonException)\r\n        {\r\n            // Not valid JSON — ignore gracefully\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825868+00:00"
+    },
+    {
+      "hash": "d9302b387dd8ae99",
+      "ruleId": "SW003",
+      "filePath": "lucia.AgentHost/Apis/WyomingSessionApi.cs",
+      "lineNumber": 69,
+      "codeSnippet": "catch (OperationCanceledException) when (ct.IsCancellationRequested)\r\n        {\r\n            // Client disconnected — normal SSE lifecycle\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825884+00:00"
+    },
+    {
+      "hash": "37a99963f30cbcfb",
+      "ruleId": "SW003",
+      "filePath": "lucia.AgentHost/DeviceTools/DeviceLinkRegistry.cs",
+      "lineNumber": 63,
+      "codeSnippet": "catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)\n                {\n                    // The wait ended with nothing new.\n                }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825904+00:00"
+    },
+    {
+      "hash": "91dd75dabb4cb617",
+      "ruleId": "SW005",
+      "filePath": "lucia.Agents/lucia.Agents.csproj",
+      "lineNumber": 3,
+      "codeSnippet": "<NoWarn>SKEXP0110;SKEXP0001;SKEXP0010;MAAI001</NoWarn>",
+      "message": "Setting NoWarn to suppress warnings: SKEXP0110;SKEXP0001;SKEXP0010;MAAI001",
+      "baselinedAt": "2026-12-16T15:21:37.6825917+00:00"
+    },
+    {
+      "hash": "136e4e0ff46f6fed",
+      "ruleId": "SW003",
+      "filePath": "lucia.Agents/Agents/OrchestratorAgent.cs",
+      "lineNumber": 260,
+      "codeSnippet": "catch (JsonException)\r\n        {\r\n            // Malformed context block — fall through\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825934+00:00"
+    },
+    {
+      "hash": "3d1cb82782704c88",
+      "ruleId": "SW003",
+      "filePath": "lucia.Agents/Providers/LeakedToolCallChatClient.cs",
+      "lineNumber": 106,
+      "codeSnippet": "catch (JsonException)\n        {\n            // Not a JSON call; leave the text alone.\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6825949+00:00"
+    },
+    {
+      "hash": "d228dbf7c35c4e1f",
+      "ruleId": "SW005",
+      "filePath": "lucia.AppHost/lucia.AppHost.csproj",
+      "lineNumber": 8,
+      "codeSnippet": "<NoWarn>$(NoWarn);ASPIRECERTIFICATES001</NoWarn>",
+      "message": "Adding warnings to NoWarn: ASPIRECERTIFICATES001",
+      "baselinedAt": "2026-12-16T15:21:37.6825967+00:00"
+    },
+    {
+      "hash": "5b0c465211135867",
+      "ruleId": "SW005",
+      "filePath": "lucia.EvalHarness/lucia.EvalHarness.csproj",
+      "lineNumber": 5,
+      "codeSnippet": "<NoWarn>SKEXP0110;SKEXP0001;SKEXP0010;AIEVAL001</NoWarn>",
+      "message": "Setting NoWarn to suppress warnings: SKEXP0110;SKEXP0001;SKEXP0010;AIEVAL001",
+      "baselinedAt": "2026-12-16T15:21:37.6825978+00:00"
+    },
+    {
+      "hash": "a2b07e3bcd92990a",
+      "ruleId": "SW005",
+      "filePath": "lucia.EvalHarness.Tests/lucia.EvalHarness.Tests.csproj",
+      "lineNumber": 6,
+      "codeSnippet": "<NoWarn>$(NoWarn);AIEVAL001</NoWarn>",
+      "message": "Adding warnings to NoWarn: AIEVAL001",
+      "baselinedAt": "2026-12-16T15:21:37.682599+00:00"
+    },
+    {
+      "hash": "8383545c33b39c7b",
+      "ruleId": "SW004",
+      "filePath": "lucia.EvalHarness.Tests/Providers/LuciaOsInferenceContractTests.cs",
+      "lineNumber": 236,
+      "codeSnippet": "Task.Delay(Timeout.InfiniteTimeSpan, ct)",
+      "message": "Test uses Task.Delay(Timeout.InfiniteTimeSpan) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826003+00:00"
+    },
+    {
+      "hash": "17c31354b5b1cbde",
+      "ruleId": "SW003",
+      "filePath": "lucia.HomeAssistant/Services/HomeAssistantClient.cs",
+      "lineNumber": 58,
+      "codeSnippet": "catch (InvalidOperationException)\r\n            {\r\n                // HttpClient already started — BaseAddress is immutable now.\r\n                // This is expected when config changes after first use.\r\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826026+00:00"
+    },
+    {
+      "hash": "58bcb21a45f7f7f9",
+      "ruleId": "SW003",
+      "filePath": "lucia.HomeAssistant/Services/HomeAssistantClient.cs",
+      "lineNumber": 814,
+      "codeSnippet": "catch\r\n                {\r\n                    // Best-effort close; don't mask the real exception\r\n                }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826039+00:00"
+    },
+    {
+      "hash": "d891d61696a2f88c",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/InstalledPluginApiTests.cs",
+      "lineNumber": 30,
+      "codeSnippet": "catch { /* best-effort cleanup */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826051+00:00"
+    },
+    {
+      "hash": "e2f25a7182c5a83d",
+      "ruleId": "SW005",
+      "filePath": "lucia.Tests/lucia.Tests.csproj",
+      "lineNumber": 7,
+      "codeSnippet": "<NoWarn>$(NoWarn);NU1510;MAAI001</NoWarn>",
+      "message": "Adding warnings to NoWarn: NU1510;MAAI001",
+      "baselinedAt": "2026-12-16T15:21:37.6826064+00:00"
+    },
+    {
+      "hash": "1b60880d9ae810f7",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/PluginUpdateDetectionTests.cs",
+      "lineNumber": 40,
+      "codeSnippet": "catch { /* best-effort cleanup */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826075+00:00"
+    },
+    {
+      "hash": "ce94a30188c5a531",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Conversation/ResponseTemplateRendererTests.cs",
+      "lineNumber": 127,
+      "codeSnippet": "Task.Delay(1)",
+      "message": "Test uses Task.Delay(1) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826089+00:00"
+    },
+    {
+      "hash": "dd016c2f96253b1d",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Data/CachedSpeakerProfileStoreTests.cs",
+      "lineNumber": 84,
+      "codeSnippet": "Task.Delay(20)",
+      "message": "Test uses Task.Delay(20) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826104+00:00"
+    },
+    {
+      "hash": "f2455751151be177",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/Data/SqliteConnectionFactoryTests.cs",
+      "lineNumber": 74,
+      "codeSnippet": "catch { /* best-effort cleanup */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826115+00:00"
+    },
+    {
+      "hash": "5bc06bad05b39fc9",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/Data/SqliteTestHelper.cs",
+      "lineNumber": 58,
+      "codeSnippet": "catch { /* best-effort cleanup */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826126+00:00"
+    },
+    {
+      "hash": "fb5c7f83c5e8cff6",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/Data/Providers/SqliteStoreEnvironment.cs",
+      "lineNumber": 68,
+      "codeSnippet": "catch (IOException)\r\n        {\r\n            // Best effort: a lingering WAL handle must not fail the test.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826142+00:00"
+    },
+    {
+      "hash": "b59f1098466b89f3",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Diagnostics/EmbeddingMatchingTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable CS0618 // Testing obsolete methods until migrated",
+      "message": "#pragma warning disable for warnings CS0618 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826154+00:00"
+    },
+    {
+      "hash": "baef18e25464492b",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Diagnostics/EmbeddingMatchingTests.cs",
+      "lineNumber": 144,
+      "codeSnippet": "Task.Delay(25)",
+      "message": "Test uses Task.Delay(25) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826168+00:00"
+    },
+    {
+      "hash": "3181813d343e744c",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/A2AToolCallEvaluator.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.682618+00:00"
+    },
+    {
+      "hash": "ebba26825a599af4",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/A2AToolCallEvaluatorContext.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826192+00:00"
+    },
+    {
+      "hash": "952b92e79dbc8f8f",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/AgentEvalTestBase.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826206+00:00"
+    },
+    {
+      "hash": "0cb5c9a85622b3ec",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/ChatHistoryCapture.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826217+00:00"
+    },
+    {
+      "hash": "3b4cfc280f1a0b2d",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/ClimateAgentEvalTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.682623+00:00"
+    },
+    {
+      "hash": "9604e3405626808c",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/EvalTestFixture.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826245+00:00"
+    },
+    {
+      "hash": "2c721caf103e4e77",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/FindLightSkillEvalTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826256+00:00"
+    },
+    {
+      "hash": "65a5ef05658e03ce",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/KeyedModelResolutionTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826268+00:00"
+    },
+    {
+      "hash": "9863fbd4d350fb4e",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/LatencyEvaluator.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826279+00:00"
+    },
+    {
+      "hash": "bd8c69c35b17d9cf",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/LatencyEvaluatorContext.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826294+00:00"
+    },
+    {
+      "hash": "6f4252fae5870cea",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/LightAgentEvalTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826307+00:00"
+    },
+    {
+      "hash": "e815690687f1bdf5",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/ModelComparisonReporter.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826318+00:00"
+    },
+    {
+      "hash": "36f093b0c36ff99b",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/MusicAgentEvalTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826332+00:00"
+    },
+    {
+      "hash": "99292d605819e577",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/OrchestratorEvalTests.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826344+00:00"
+    },
+    {
+      "hash": "4da07680f478b7b5",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/SmartHomeToolCallEvaluator.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826354+00:00"
+    },
+    {
+      "hash": "1dd545990ac92dc8",
+      "ruleId": "SW002",
+      "filePath": "lucia.Tests/Orchestration/SmartHomeToolCallEvaluatorContext.cs",
+      "lineNumber": 1,
+      "codeSnippet": "#pragma warning disable AIEVAL001 // Microsoft.Extensions.AI.Evaluation is experimental",
+      "message": "#pragma warning disable for warnings AIEVAL001 without matching restore in same scope",
+      "baselinedAt": "2026-12-16T15:21:37.6826366+00:00"
+    },
+    {
+      "hash": "9f464907a4fc0c74",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/Plugins/PluginSystemTests.cs",
+      "lineNumber": 28,
+      "codeSnippet": "catch { /* best-effort cleanup */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826378+00:00"
+    },
+    {
+      "hash": "24ec54a55c3e6eba",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/ScheduledTasks/AlarmScheduledTaskTests.cs",
+      "lineNumber": 205,
+      "codeSnippet": "catch (OperationCanceledException)\r\n        {\r\n            // External cancellation may propagate — that's acceptable\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826396+00:00"
+    },
+    {
+      "hash": "1d82ba32bf9faab7",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/ScheduledTasks/ScheduledTaskRecoveryServiceTests.cs",
+      "lineNumber": 38,
+      "codeSnippet": "Task.Delay(100)",
+      "message": "Test uses Task.Delay(100) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826409+00:00"
+    },
+    {
+      "hash": "eede65528daddf3d",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/ScheduledTasks/ScheduledTaskServiceTests.cs",
+      "lineNumber": 53,
+      "codeSnippet": "Task.Delay(200)",
+      "message": "Test uses Task.Delay(200) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826429+00:00"
+    },
+    {
+      "hash": "b258b7a35c92b4a2",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Services/AgentMemoryContextProviderTests.cs",
+      "lineNumber": 136,
+      "codeSnippet": "Task.Delay(20)",
+      "message": "Test uses Task.Delay(20) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.682645+00:00"
+    },
+    {
+      "hash": "f8cc6d063fe6e4d7",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Services/TaskPersistenceMetricsTests.cs",
+      "lineNumber": 191,
+      "codeSnippet": "Task.Delay(100)",
+      "message": "Test uses Task.Delay(100) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826462+00:00"
+    },
+    {
+      "hash": "be07e00f0cc3db35",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Training/AgentTracingChatClientToolResultTests.cs",
+      "lineNumber": 62,
+      "codeSnippet": "Task.Delay(50)",
+      "message": "Test uses Task.Delay(50) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826473+00:00"
+    },
+    {
+      "hash": "17782f8ec0fd095c",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Training/TraceCaptureObserverTests.cs",
+      "lineNumber": 67,
+      "codeSnippet": "Task.Delay(200)",
+      "message": "Test uses Task.Delay(200) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826484+00:00"
+    },
+    {
+      "hash": "3bb58e01ed6b06cb",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/AudioClipServiceTests.cs",
+      "lineNumber": 65,
+      "codeSnippet": "Task.Delay(50)",
+      "message": "Test uses Task.Delay(50) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826555+00:00"
+    },
+    {
+      "hash": "b670d2eaa406e1fc",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/BackgroundTaskTrackerNotificationTests.cs",
+      "lineNumber": 21,
+      "codeSnippet": "SpinWait.SpinUntil(() => tracker.Version != version, TimeSpan.FromSeconds(5))",
+      "message": "Test uses SpinWait which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826586+00:00"
+    },
+    {
+      "hash": "dd7d0d7ca26db99f",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/Wyoming/SessionEventBusTests.cs",
+      "lineNumber": 29,
+      "codeSnippet": "catch (OperationCanceledException) { }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.682661+00:00"
+    },
+    {
+      "hash": "2ee8a9bb0d7916a9",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/SessionEventBusTests.cs",
+      "lineNumber": 24,
+      "codeSnippet": "Task.Delay(50)",
+      "message": "Test uses Task.Delay(50) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826651+00:00"
+    },
+    {
+      "hash": "584c967af96d1d5d",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/SpeechEnhancementValidationTests.cs",
+      "lineNumber": 457,
+      "codeSnippet": "Thread.Sleep(20)",
+      "message": "Test uses Thread.Sleep(20) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826685+00:00"
+    },
+    {
+      "hash": "f83a90735cc95b94",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/SpeechEnhancementValidationTests.cs",
+      "lineNumber": 572,
+      "codeSnippet": "Task.Delay(10)",
+      "message": "Test uses Task.Delay(10) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826694+00:00"
+    },
+    {
+      "hash": "d7650c9585170f8d",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/WyomingEdgeCaseTests.cs",
+      "lineNumber": 417,
+      "codeSnippet": "Task.Delay(25)",
+      "message": "Test uses Task.Delay(25) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826704+00:00"
+    },
+    {
+      "hash": "26d8ca35188c260f",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/WyomingProtocolComplianceTests.cs",
+      "lineNumber": 239,
+      "codeSnippet": "Task.Delay(100)",
+      "message": "Test uses Task.Delay(100) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826715+00:00"
+    },
+    {
+      "hash": "1daff004911f747d",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 485,
+      "codeSnippet": "catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException) { }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826729+00:00"
+    },
+    {
+      "hash": "1193805626f690d6",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 537,
+      "codeSnippet": "catch (Exception) { }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826739+00:00"
+    },
+    {
+      "hash": "74a0df972da9b493",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 1134,
+      "codeSnippet": "catch (ObjectDisposedException) { /* Expected — client closed the connection */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826816+00:00"
+    },
+    {
+      "hash": "fa675fd487ff8660",
+      "ruleId": "SW003",
+      "filePath": "lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 1135,
+      "codeSnippet": "catch (IOException) { /* Expected — connection reset */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826826+00:00"
+    },
+    {
+      "hash": "ea8f7ded4f3e25b7",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 507,
+      "codeSnippet": "Task.Delay(TimeSpan.FromSeconds(5), cts.Token)",
+      "message": "Test uses Task.Delay(TimeSpan.FromSeconds(5)) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826837+00:00"
+    },
+    {
+      "hash": "51d3955503b9851f",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 521,
+      "codeSnippet": "Task.Delay(TimeSpan.FromMilliseconds(200), cts.Token)",
+      "message": "Test uses Task.Delay(TimeSpan.FromMilliseconds(200)) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826849+00:00"
+    },
+    {
+      "hash": "688183ef37ac6a41",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 524,
+      "codeSnippet": "Task.Delay(TimeSpan.FromSeconds(5))",
+      "message": "Test uses Task.Delay(TimeSpan.FromSeconds(5)) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826858+00:00"
+    },
+    {
+      "hash": "9f230aeaa8aa2774",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 808,
+      "codeSnippet": "Task.Delay(TimeSpan.FromMilliseconds(150), cts.Token)",
+      "message": "Test uses Task.Delay(TimeSpan.FromMilliseconds(150)) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826892+00:00"
+    },
+    {
+      "hash": "f962998a88a1a1ba",
+      "ruleId": "SW004",
+      "filePath": "lucia.Tests/Wyoming/WyomingSessionIntegrationTests.cs",
+      "lineNumber": 1077,
+      "codeSnippet": "Task.Delay(chunkDurationMs, cts.Token)",
+      "message": "Test uses Task.Delay(chunkDurationMs) which may indicate a timing-dependent test",
+      "baselinedAt": "2026-12-16T15:21:37.6826908+00:00"
+    },
+    {
+      "hash": "9334f323575eece0",
+      "ruleId": "SW005",
+      "filePath": "lucia.Wyoming/lucia.Wyoming.csproj",
+      "lineNumber": 4,
+      "codeSnippet": "<NoWarn>$(NoWarn);NU1510;EXTEXP0001</NoWarn>",
+      "message": "Adding warnings to NoWarn: NU1510;EXTEXP0001",
+      "baselinedAt": "2026-12-16T15:21:37.6826919+00:00"
+    },
+    {
+      "hash": "598dd735115774fc",
+      "ruleId": "SW003",
+      "filePath": "lucia.Wyoming/Stt/GraniteTokenizer.cs",
+      "lineNumber": 222,
+      "codeSnippet": "catch\r\n        {\r\n            // Non-critical: config.json parsing failure doesn't block tokenizer operation\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826935+00:00"
+    },
+    {
+      "hash": "bda18a8ff31816b2",
+      "ruleId": "SW003",
+      "filePath": "lucia.Wyoming/Stt/HybridSttSession.cs",
+      "lineNumber": 226,
+      "codeSnippet": "catch { /* fault in progressive pass — proceed with accumulated transcript */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826949+00:00"
+    },
+    {
+      "hash": "69752b9b5e09d7a4",
+      "ruleId": "SW003",
+      "filePath": "lucia.Wyoming/Stt/HybridSttSession.cs",
+      "lineNumber": 269,
+      "codeSnippet": "catch { /* fault during finalization — slot still released by caller's finally */ }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826962+00:00"
+    },
+    {
+      "hash": "286532ab674b67df",
+      "ruleId": "SW003",
+      "filePath": "lucia.Wyoming/Stt/HybridSttSession.cs",
+      "lineNumber": 277,
+      "codeSnippet": "catch { }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6826973+00:00"
+    },
+    {
+      "hash": "36bc20986a75bdfb",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 39,
+      "codeSnippet": "<PackageReference Include=\"Avalonia\" Version=\"12.2.0\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Avalonia' (version: 12.2.0)",
+      "baselinedAt": "2026-12-16T15:21:37.6826986+00:00"
+    },
+    {
+      "hash": "ec9eb3cdd7227dd2",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 40,
+      "codeSnippet": "<PackageReference Include=\"Avalonia.Controls.WebView\" Version=\"12.1.2\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Avalonia.Controls.WebView' (version: 12.1.2)",
+      "baselinedAt": "2026-12-16T15:21:37.6826996+00:00"
+    },
+    {
+      "hash": "cccf382cb1efd732",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 41,
+      "codeSnippet": "<PackageReference Include=\"Avalonia.Desktop\" Version=\"12.2.0\" Condition=\"'$(TargetFramework)' != 'net11.0-ios'\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Avalonia.Desktop' (version: 12.2.0)",
+      "baselinedAt": "2026-12-16T15:21:37.6827011+00:00"
+    },
+    {
+      "hash": "cb8720ce2eaf9262",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 42,
+      "codeSnippet": "<PackageReference Include=\"Avalonia.iOS\" Version=\"12.2.0\" Condition=\"'$(TargetFramework)' == 'net11.0-ios'\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Avalonia.iOS' (version: 12.2.0)",
+      "baselinedAt": "2026-12-16T15:21:37.6827022+00:00"
+    },
+    {
+      "hash": "254dc8edc1f7d10f",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 43,
+      "codeSnippet": "<PackageReference Include=\"Avalonia.Themes.Fluent\" Version=\"12.2.0\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Avalonia.Themes.Fluent' (version: 12.2.0)",
+      "baselinedAt": "2026-12-16T15:21:37.6827032+00:00"
+    },
+    {
+      "hash": "28a4a74885bc3cd9",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 44,
+      "codeSnippet": "<PackageReference Include=\"AvaloniaUI.DiagnosticsSupport\" Version=\"2.2.3\" Condition=\"'$(TargetFramework)' != 'net11.0-ios'\">\r\n  <IncludeAssets Condition=\"'$(Configuration)' != 'Debug'\">None</IncludeAssets>\r\n  <PrivateAssets Condition=\"'$(Configuration)' != 'Debug'\">All</PrivateAssets>\r\n</PackageReference>",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'AvaloniaUI.DiagnosticsSupport' (version: 2.2.3)",
+      "baselinedAt": "2026-12-16T15:21:37.6827104+00:00"
+    },
+    {
+      "hash": "8464a1acfa1046ec",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 48,
+      "codeSnippet": "<PackageReference Include=\"CommunityToolkit.Mvvm\" Version=\"8.4.2\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'CommunityToolkit.Mvvm' (version: 8.4.2)",
+      "baselinedAt": "2026-12-16T15:21:37.6827115+00:00"
+    },
+    {
+      "hash": "ac7b2d5b13fb9af6",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 49,
+      "codeSnippet": "<PackageReference Include=\"Hyperlight.HyperlightSandbox.Api\" Version=\"0.10.0\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Hyperlight.HyperlightSandbox.Api' (version: 0.10.0)",
+      "baselinedAt": "2026-12-16T15:21:37.6827126+00:00"
+    },
+    {
+      "hash": "c507d67316fe12e7",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 50,
+      "codeSnippet": "<PackageReference Include=\"Hyperlight.HyperlightSandbox.Guest.Python\" Version=\"0.10.0\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Hyperlight.HyperlightSandbox.Guest.Python' (version: 0.10.0)",
+      "baselinedAt": "2026-12-16T15:21:37.6827136+00:00"
+    },
+    {
+      "hash": "69c2099eb6dacf73",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 51,
+      "codeSnippet": "<PackageReference Include=\"Hyperlight.HyperlightSandbox.PInvoke\" Version=\"0.10.0\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Hyperlight.HyperlightSandbox.PInvoke' (version: 0.10.0)",
+      "baselinedAt": "2026-12-16T15:21:37.6827148+00:00"
+    },
+    {
+      "hash": "7ffd693b011f4587",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 52,
+      "codeSnippet": "<PackageReference Include=\"Markdown.Avalonia.Tight\" Version=\"12.0.2\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Markdown.Avalonia.Tight' (version: 12.0.2)",
+      "baselinedAt": "2026-12-16T15:21:37.6827158+00:00"
+    },
+    {
+      "hash": "03e0f97d58c0025c",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 53,
+      "codeSnippet": "<PackageReference Include=\"ModelContextProtocol.Core\" Version=\"2.4.1\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'ModelContextProtocol.Core' (version: 2.4.1)",
+      "baselinedAt": "2026-12-16T15:21:37.6827168+00:00"
+    },
+    {
+      "hash": "0e31df371ca73bfd",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 54,
+      "codeSnippet": "<PackageReference Include=\"System.Security.Cryptography.ProtectedData\" Version=\"10.0.0\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'System.Security.Cryptography.ProtectedData' (version: 10.0.0)",
+      "baselinedAt": "2026-12-16T15:21:37.6827181+00:00"
+    },
+    {
+      "hash": "99f48588895cee4b",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 55,
+      "codeSnippet": "<PackageReference Include=\"Velopack\" Version=\"1.2.161\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Velopack' (version: 1.2.161)",
+      "baselinedAt": "2026-12-16T15:21:37.6827194+00:00"
+    },
+    {
+      "hash": "40902ed426a9d55b",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 59,
+      "codeSnippet": "<PackageReference Include=\"FlaUI.UIA3\" Version=\"5.0.0\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'FlaUI.UIA3' (version: 5.0.0)",
+      "baselinedAt": "2026-12-16T15:21:37.6827204+00:00"
+    },
+    {
+      "hash": "3df847fd2d39eadf",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 60,
+      "codeSnippet": "<PackageReference Include=\"NAudio.WinMM\" Version=\"2.2.1\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'NAudio.WinMM' (version: 2.2.1)",
+      "baselinedAt": "2026-12-16T15:21:37.6827214+00:00"
+    },
+    {
+      "hash": "1eec7e4c0e20a4cd",
+      "ruleId": "SW006",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/LuciaMemberApp.csproj",
+      "lineNumber": 61,
+      "codeSnippet": "<PackageReference Include=\"Microsoft.Web.WebView2\" Version=\"1.0.4314.35\" />",
+      "message": "Version attribute on PackageReference bypasses Central Package Management for 'Microsoft.Web.WebView2' (version: 1.0.4314.35)",
+      "baselinedAt": "2026-12-16T15:21:37.6827223+00:00"
+    },
+    {
+      "hash": "b1f8b85779850607",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/Services/DeviceLink.cs",
+      "lineNumber": 214,
+      "codeSnippet": "catch (Exception ex) when (ex is LuciaApiException or HttpRequestException or TaskCanceledException)\r\n        {\r\n            // The run ended or the member stopped it; nothing is waiting for this result.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827243+00:00"
+    },
+    {
+      "hash": "5a7c5a46be376bbc",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/Services/LuciaClient.cs",
+      "lineNumber": 412,
+      "codeSnippet": "catch (JsonException)\r\n        {\r\n            // Not a JSON error body; the status line below is the best description.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827258+00:00"
+    },
+    {
+      "hash": "5ded4fa0033f250d",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/Services/MeetingLiveConnection.cs",
+      "lineNumber": 86,
+      "codeSnippet": "catch (WebSocketException)\n            {\n                // Already gone; nothing left to close.\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827272+00:00"
+    },
+    {
+      "hash": "16cbd5a1d0c4ad81",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/Services/DeviceTools/Web/WebBridge.cs",
+      "lineNumber": 185,
+      "codeSnippet": "catch (JsonException)\n        {\n            // Not one of the bridge's messages.\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827289+00:00"
+    },
+    {
+      "hash": "d43b60baf3c7969e",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/Services/Sandbox/ContainerHyperlightSandbox.cs",
+      "lineNumber": 47,
+      "codeSnippet": "catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or OperationCanceledException or InvalidOperationException)\n            {\n                // Not installed, or its engine isn't running.\n            }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827309+00:00"
+    },
+    {
+      "hash": "624511eb28770405",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/AutomationsViewModel.cs",
+      "lineNumber": 319,
+      "codeSnippet": "catch (OperationCanceledException)\r\n        {\r\n            // A newer change replaced this preview.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827326+00:00"
+    },
+    {
+      "hash": "02b2a99a26da6694",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/AutomationsViewModel.cs",
+      "lineNumber": 329,
+      "codeSnippet": "catch (HttpRequestException)\r\n        {\r\n            // Offline; saving reports the problem if there is one.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827341+00:00"
+    },
+    {
+      "hash": "91e7e6b51e948458",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/ConversationViewModel.cs",
+      "lineNumber": 373,
+      "codeSnippet": "catch (Exception ex) when (ex is LuciaApiException or HttpRequestException or TaskCanceledException)\r\n        {\r\n            // Older servers don't report context; the meter stays hidden.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.682736+00:00"
+    },
+    {
+      "hash": "da9cb56b9894e97b",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/MeetingsViewModel.cs",
+      "lineNumber": 163,
+      "codeSnippet": "catch (Exception ex) when (ex is System.Net.WebSockets.WebSocketException or InvalidOperationException)\r\n        {\r\n            // The listener reports the dropped connection.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827376+00:00"
+    },
+    {
+      "hash": "91b665ce3f1b3b0c",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/MeetingsViewModel.cs",
+      "lineNumber": 193,
+      "codeSnippet": "catch (Exception ex) when (ex is System.Net.WebSockets.WebSocketException or JsonException or OperationCanceledException)\r\n        {\r\n            // Handled below: whatever Lucia received is saved as an interrupted meeting.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827391+00:00"
+    },
+    {
+      "hash": "e7e02621ce46b5fe",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/PendingAttachmentViewModel.cs",
+      "lineNumber": 68,
+      "codeSnippet": "catch (OperationCanceledException)\n        {\n            // Removed before it finished.\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827407+00:00"
+    },
+    {
+      "hash": "abb8b36cd11c7559",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/ShellViewModel.cs",
+      "lineNumber": 280,
+      "codeSnippet": "catch (Exception ex) when (ex is LuciaApiException or HttpRequestException or TaskCanceledException)\r\n        {\r\n            // Older servers can't link devices; this device stays the only target.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827425+00:00"
+    },
+    {
+      "hash": "1dfcdd15f2365451",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/ShellViewModel.cs",
+      "lineNumber": 302,
+      "codeSnippet": "catch (Exception ex) when (ex is LuciaApiException or HttpRequestException or TaskCanceledException)\r\n        {\r\n            // Keep what we had; the next refresh tries again.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827438+00:00"
+    },
+    {
+      "hash": "35998b68c830fd4f",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/ShellViewModel.cs",
+      "lineNumber": 457,
+      "codeSnippet": "catch (Exception ex) when (ex is LuciaApiException or HttpRequestException or TaskCanceledException)\r\n        {\r\n            // Older servers have no model list; the server's own choice still applies.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827453+00:00"
+    },
+    {
+      "hash": "ee1579832e1253dc",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/ShellViewModel.cs",
+      "lineNumber": 478,
+      "codeSnippet": "catch (Exception ex) when (ex is LuciaApiException or HttpRequestException or TaskCanceledException)\r\n        {\r\n            // Older servers have no custom agents; chats use Lucia on its own.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827464+00:00"
+    },
+    {
+      "hash": "4c006481db239d92",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/ShellViewModel.cs",
+      "lineNumber": 586,
+      "codeSnippet": "catch (Exception ex) when (ex is LuciaApiException or HttpRequestException or TaskCanceledException)\r\n        {\r\n            // The list stays as it was; the member can toggle again.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.6827476+00:00"
+    },
+    {
+      "hash": "9186ff10e8d3ee73",
+      "ruleId": "SW003",
+      "filePath": "prototypes/lucia-member-app/LuciaMemberApp/ViewModels/ShellViewModel.cs",
+      "lineNumber": 629,
+      "codeSnippet": "catch (Exception ex) when (ex is LuciaApiException or HttpRequestException or TaskCanceledException)\r\n        {\r\n            // Nothing changed on the server, so nothing changes here.\r\n        }",
+      "message": "Empty catch block swallows exceptions without handling",
+      "baselinedAt": "2026-12-16T15:21:37.682749+00:00"
+    }
+  ]
+}

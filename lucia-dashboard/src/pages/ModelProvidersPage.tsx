@@ -715,6 +715,46 @@ export default function ModelProvidersPage() {
                     ))}
                   </div>
                   <p className="text-xs text-dust">Used to estimate family members' spending against their limits. Leave blank for local models.</p>
+                  <div className="grid gap-3 pt-2 sm:grid-cols-2">
+                    {([
+                      ['contextWindowTokens', 'Context window (tokens)', 'e.g. 128000'],
+                      ['maxOutputTokens', 'Max response (tokens)', 'e.g. 16384'],
+                    ] as const).map(([key, label, placeholder]) => (
+                      <div key={key}>
+                        <label htmlFor={`provider-${key}`} className="mb-1 block text-sm text-fog">{label}</label>
+                        <input
+                          id={`provider-${key}`}
+                          type="number"
+                          min={1}
+                          step="1"
+                          inputMode="numeric"
+                          value={form[key] ?? ''}
+                          onChange={e => setForm(prev => ({ ...prev, [key]: e.target.value === '' ? null : Math.round(Number(e.target.value)) }))}
+                          placeholder={placeholder}
+                          className="w-full rounded bg-basalt px-3 py-2 text-sm text-light placeholder-dust/60 input-focus focus:ring-1 focus:ring-blue-500"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <p className="text-xs text-dust">The assistant trims tool output and old turns to stay inside the window, and the member app shows how full it is. Blank assumes 32,768.</p>
+                  <label className="flex items-center gap-2 pt-1 text-sm text-fog">
+                    <input
+                      type="checkbox"
+                      checked={form.supportsReasoning ?? false}
+                      onChange={e => setForm(prev => ({ ...prev, supportsReasoning: e.target.checked }))}
+                      className="h-4 w-4 rounded border-stone bg-basalt accent-amber"
+                    />
+                    Supports reasoning effort (members can choose how hard it thinks)
+                  </label>
+                  <label className="flex items-center gap-2 text-sm text-fog">
+                    <input
+                      type="checkbox"
+                      checked={form.supportsVision ?? false}
+                      onChange={e => setForm(prev => ({ ...prev, supportsVision: e.target.checked }))}
+                      className="h-4 w-4 rounded border-stone bg-basalt accent-amber"
+                    />
+                    Supports images (photos members attach reach it as images)
+                  </label>
                 </div>
               )}
 

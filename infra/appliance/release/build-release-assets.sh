@@ -491,6 +491,7 @@ if [[ "$release_mode" == "full" ]]; then
     verify_rootfs_helper "$root"
     sudo chown -R root:root \
         "$root/etc/lucia" \
+        "$root/etc/NetworkManager/conf.d/lucia-wifi-powersave.conf" \
         "$root/etc/ssh/sshd_config.d/90-lucia-recovery.conf" \
         "$root/etc/systemd/journald.conf.d/lucia.conf" \
         "$root/usr/lib/systemd/system/lucia-"*.service \

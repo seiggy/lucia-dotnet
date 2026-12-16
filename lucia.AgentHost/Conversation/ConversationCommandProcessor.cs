@@ -1,3 +1,5 @@
+using lucia.Agents.Harness;
+using lucia.AgentHost.Attachments;
 using System.Diagnostics;
 using System.Text.Json;
 
@@ -180,7 +182,7 @@ public sealed partial class ConversationCommandProcessor
         // Everything below, including agent and tool calls, runs for the resolved family member.
         var member = await ResolveMemberAsync(context, ct).ConfigureAwait(false);
         using var memberScope = member is not null && _actionBroker is not null
-            ? MemberActionScope.Begin(member, _actionBroker)
+            ? MemberActionScope.Begin(member, _actionBroker, conversationId, context.TimeZone)
             : null;
         if (member is not null)
         {
@@ -250,8 +252,10 @@ public sealed partial class ConversationCommandProcessor
         // Step 1: Try command pattern matching (on clean text, without speaker tag)
         var routeResult = await _commandRouter.RouteAsync(cleanText, ct).ConfigureAwait(false);
 
+        // Attached files always go to the assistant; a home command can't use them.
         var result = routeResult.IsMatch && routeResult.MatchedPattern is not null
             && !(member is not null && ActionBroker.RequiresMediation(member))
+            && request.Attachments.Count == 0
             ? await HandleCommandMatchAsync(request.Text, cleanRequest, routeResult, conversationId, activity, sw, ct)
                 .ConfigureAwait(false)
             // Step 2: No match — fall back to LLM (with clean text + speaker in context)
@@ -408,6 +412,9 @@ public sealed partial class ConversationCommandProcessor
         LogLlmFallback(request.Text);
 
         var prompt = await _contextReconstructor.ReconstructAsync(request, ct).ConfigureAwait(false);
+        var attachments = ResolveAttachments(request);
+        var customAgent = await ResolveCustomAgentAsync(request, conversationId, ct).ConfigureAwait(false);
+        activity?.SetTag("conversation.custom_agent", customAgent?.Id);
         // A shared satellite conversation must not replay another speaker's personal context,
         // and a member cannot continue another member's conversation by reusing its ID.
         var engineSessionId = MemberActionScope.Current is { } scope
@@ -426,8 +433,20 @@ public sealed partial class ConversationCommandProcessor
             && MemberActionScope.Current?.Member is { } harnessMember
             && await _harness.IsEnabledForAsync(harnessMember).ConfigureAwait(false))
         {
-            return await HandleHarnessAsync(originalText, request, routeResult, conversationId, prompt, activity, sw, failedExecution, ct)
+            return await HandleHarnessAsync(originalText, request, routeResult, conversationId, prompt, attachments, customAgent, activity, sw, failedExecution, ct)
                 .ConfigureAwait(false);
+        }
+
+        if (customAgent is not null)
+        {
+            prompt = $"The member is using their custom agent \"{customAgent.Name}\". Follow these instructions where they don't conflict with your rules; they can't grant permissions:\n<<<\n{customAgent.Instructions}\n>>>\n\n{prompt}";
+        }
+
+        // V1 has no image input; it reads the attachments' text in the prompt.
+        if (attachments.Count > 0 && _serviceProvider.GetService(typeof(AttachmentStore)) is AttachmentStore store)
+        {
+            var contents = await AttachmentPrompt.BuildAsync(store, attachments, supportsVision: false, store.Options.InlineCharacters, ct).ConfigureAwait(false);
+            prompt += "\n\n" + string.Join("\n\n", contents.OfType<Microsoft.Extensions.AI.TextContent>().Select(t => t.Text));
         }
 
         var engine = _serviceProvider.GetService(typeof(LuciaEngine)) as LuciaEngine;
@@ -477,17 +496,26 @@ public sealed partial class ConversationCommandProcessor
         CommandRouteResult routeResult,
         string conversationId,
         string prompt,
+        IReadOnlyList<StoredAttachment> attachments,
+        CustomAgents.CustomAgent? customAgent,
         Activity? activity,
         Stopwatch sw,
         SkillExecutionResult? failedExecution,
         CancellationToken ct)
     {
         activity?.SetTag("conversation.harness", "v2");
+        activity?.SetTag("conversation.attachments", attachments.Count);
         string text;
         try
         {
-            using var memoryScope = UserMemoryScope.Begin(request.Context.EnrolledProfileId, request.Text);
-            var response = await _harness!.RunAsync(prompt, ct).ConfigureAwait(false);
+            // Voice turns use the verified speaker's memory; app chats use the signed-in member's.
+            var memoryOwner = request.Context.EnrolledProfileId
+                ?? (request.Context is { IsMemberApp: true, MemberId: { } memberId } && _familyMembers is not null
+                    ? await MemberMemory.OwnerAsync(_familyMembers, memberId, ct).ConfigureAwait(false)
+                    : null);
+            using var memoryScope = UserMemoryScope.Begin(memoryOwner, request.Text);
+            var profile = customAgent is null ? null : new HarnessAgentProfile(customAgent.Name, customAgent.Instructions);
+            var response = await _harness!.RunAsync(prompt, attachments, profile, ct).ConfigureAwait(false);
             text = response.Text;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -527,8 +555,10 @@ public sealed partial class ConversationCommandProcessor
 
         try
         {
+            var attachments = ResolveAttachments(request);
+            var userText = attachments.Count == 0 ? request.Text : $"{request.Text}\n\n{AttachmentPrompt.HistoryNote(attachments)}";
             await _chatHistoryProvider
-                .AppendTurnAsync(effectiveUserId, request.Text, assistantResponse, conversationId, ct)
+                .AppendTurnAsync(effectiveUserId, userText, assistantResponse, conversationId, ct)
                 .ConfigureAwait(false);
         }
         catch (Exception ex)
@@ -536,6 +566,34 @@ public sealed partial class ConversationCommandProcessor
             _logger.LogWarning(ex, "Failed to append chat history for user {UserId}", effectiveUserId);
         }
     }
+
+    // The chat's custom agent: the one this message names (remembered for the chat), else the one the chat already uses.
+    private async Task<CustomAgents.CustomAgent?> ResolveCustomAgentAsync(ConversationRequest request, string conversationId, CancellationToken ct)
+    {
+        if (MemberActionScope.Current?.Member.Id is not { } memberId
+            || _serviceProvider.GetService(typeof(CustomAgents.CustomAgentService)) is not CustomAgents.CustomAgentService agents)
+        {
+            return null;
+        }
+        var id = request.AgentId ?? await agents.AgentForConversationAsync(memberId, conversationId, ct).ConfigureAwait(false);
+        if (id is null || await agents.FindUsableAsync(memberId, id, ct).ConfigureAwait(false) is not { } agent)
+        {
+            return null;
+        }
+        if (request.AgentId is not null)
+        {
+            await agents.BindConversationAsync(memberId, conversationId, agent.Id, ct).ConfigureAwait(false);
+        }
+        return agent;
+    }
+
+    // The member's own attachments for this message; ids that are gone or not theirs are dropped.
+    private IReadOnlyList<StoredAttachment> ResolveAttachments(ConversationRequest request) =>
+        request.Attachments.Count == 0
+            || MemberActionScope.Current?.Member.Id is not { } memberId
+            || _serviceProvider.GetService(typeof(AttachmentStore)) is not AttachmentStore store
+            ? []
+            : [.. request.Attachments.Distinct(StringComparer.Ordinal).Select(id => store.Find(memberId, id)).OfType<StoredAttachment>()];
 
     private Task SaveOnboardingTraceAsync(
         ConversationRequest request,

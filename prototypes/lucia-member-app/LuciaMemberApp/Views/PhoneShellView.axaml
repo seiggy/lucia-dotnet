@@ -1,0 +1,405 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:v="using:LuciaMemberApp.Views"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             xmlns:conv="using:LuciaMemberApp.Converters"
+             xmlns:m="using:LuciaMemberApp.Models"
+             x:Class="LuciaMemberApp.Views.PhoneShellView"
+             x:DataType="vm:PhoneShellViewModel">
+  <!-- The iPhone shell: Devices (home), Chats, Approvals, Settings, with one chat pushed over the
+       tabs. Chats read like a departures board: newest first, and a chat another device changed
+       keeps its amber lamp and time until the member opens it. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.largeTitle">
+      <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+      <Setter Property="FontSize" Value="34" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="-0.6" />
+      <Setter Property="Foreground" Value="{DynamicResource Bright}" />
+    </Style>
+    <Style Selector="TextBlock.sectionName">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Bright}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.meta">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="FontFeatures" Value="+tnum" />
+    </Style>
+    <Style Selector="TextBlock.meta.lit">
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.rowTitle">
+      <Setter Property="FontSize" Value="16" />
+      <Setter Property="Foreground" Value="{DynamicResource Light}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="TextBlock.rowTitle.lit">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Bright}" />
+    </Style>
+
+    <!-- Grouped inset list, iOS style: one surface, hairlines between rows, none after the last. -->
+    <Style Selector="Border.group">
+      <Setter Property="Background" Value="{DynamicResource Charcoal}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <Style Selector="ContentPresenter:nth-last-child(1) Border.separator">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+
+    <Style Selector="Button.row">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.row:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Basalt}" />
+    </Style>
+    <Style Selector="Button.row:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SlateWarm}" />
+    </Style>
+
+    <Style Selector="Button.round">
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="44" />
+      <Setter Property="CornerRadius" Value="22" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="Button.tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="Padding" Value="0,6,0,2" />
+    </Style>
+    <Style Selector="Button.tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Fog}" />
+    </Style>
+    <Style Selector="Button.tab.on">
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+    </Style>
+    <Style Selector="Button.tab.on:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+    </Style>
+    <Style Selector="Button.tab TextBlock">
+      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <UserControl.Resources>
+    <!-- One chat as a board row: lamp, title, where it runs (Chats tab), and its time. -->
+    <DataTemplate x:Key="ChatRow" x:DataType="vm:ConversationViewModel">
+      <StackPanel>
+        <Button Classes="row" MinHeight="56"
+                Command="{Binding $parent[v:PhoneShellView].((vm:PhoneShellViewModel)DataContext).OpenCommand}"
+                CommandParameter="{Binding}"
+                AutomationProperties.Name="{Binding}">
+          <Grid ColumnDefinitions="28,*,Auto,Auto" Margin="0,0,12,0">
+            <Panel VerticalAlignment="Center" HorizontalAlignment="Center">
+              <Ellipse Width="8" Height="8" Fill="{DynamicResource Amber}" IsVisible="{Binding HasUnread}" />
+              <Ellipse Classes="dot working" IsVisible="{Binding IsSending}" />
+            </Panel>
+            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1" Margin="0,9">
+              <TextBlock Classes="rowTitle" Classes.lit="{Binding HasUnread}" Text="{Binding Title}" />
+              <TextBlock Classes="meta" Text="{Binding TargetName, StringFormat='On {0}'}"
+                         IsVisible="{Binding $parent[v:PhoneShellView].((vm:PhoneShellViewModel)DataContext).IsChatsTab}" />
+            </StackPanel>
+            <TextBlock Grid.Column="2" Classes="meta" Classes.lit="{Binding HasUnread}" VerticalAlignment="Center" Margin="10,0,6,0"
+                       Text="{Binding LastActiveAt, Converter={x:Static conv:RelativeTimeConverter.Instance}, ConverterParameter=short}" />
+            <c:LucideIcon Grid.Column="3" Data="{StaticResource IconChevronRight}" Width="16" Height="16" Foreground="{DynamicResource Ash}" VerticalAlignment="Center" />
+          </Grid>
+        </Button>
+        <Border Classes="separator" Height="1" Background="{DynamicResource Stone}" Margin="28,0,0,0" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <Grid RowDefinitions="*,Auto">
+    <!-- Devices: home -->
+    <ScrollViewer IsVisible="{Binding IsDevicesTab}" Padding="{DynamicResource SafeTop}">
+      <StackPanel Margin="20,10,20,28" Spacing="26">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="largeTitle" Text="Devices" />
+            <TextBlock Classes="meta" Text="{Binding Shell.MemberName, StringFormat='Signed in as {0}'}" />
+          </StackPanel>
+          <Button Grid.Column="1" Classes="round" Theme="{StaticResource PrimaryButton}" VerticalAlignment="Top" Margin="0,4,0,0"
+                  Command="{Binding NewChatCommand}" CommandParameter="{x:Null}" AutomationProperties.Name="New chat on this device">
+            <c:LucideIcon Data="{StaticResource IconPlus}" Width="20" Height="20" />
+          </Button>
+        </Grid>
+
+        <!-- What another device just had this one do, so nothing happens unseen. -->
+        <Border IsVisible="{Binding Shell.LastRemoteAction, Converter={x:Static ObjectConverters.IsNotNull}}"
+                Background="{DynamicResource AmberSoft}" BorderBrush="{DynamicResource AmberDim}" BorderThickness="1" CornerRadius="12" Padding="14,10">
+          <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+            <c:LucideIcon Data="{StaticResource IconZap}" Width="16" Height="16" Foreground="{DynamicResource Amber}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" Text="{Binding Shell.LastRemoteAction}" TextWrapping="Wrap" FontSize="14" Foreground="{DynamicResource Light}" />
+          </Grid>
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding Sections}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Spacing="28" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DeviceSectionViewModel">
+              <StackPanel Spacing="10">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                  <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource Basalt}" BorderBrush="{DynamicResource Stone}" BorderThickness="1">
+                    <c:LucideIcon Data="{Binding Icon}" Width="18" Height="18" Foreground="{DynamicResource Fog}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Classes="sectionName" Text="{Binding Name}" />
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                               Fill="{DynamicResource Sage}" IsVisible="{Binding IsOnline}" />
+                      <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                               Fill="{DynamicResource Ash}" IsVisible="{Binding !IsOnline}" />
+                      <TextBlock Classes="meta" Text="{Binding Status}" />
+                    </StackPanel>
+                  </StackPanel>
+                  <Button Grid.Column="2" Classes="round" Theme="{StaticResource GhostButton}"
+                          Command="{Binding Phone.NewChatCommand}" CommandParameter="{Binding Target.Id}"
+                          IsEnabled="{Binding IsOnline}" ToolTip.Tip="{Binding NewChatTip}" AutomationProperties.Name="{Binding NewChatTip}">
+                    <c:LucideIcon Data="{StaticResource IconPlus}" Width="20" Height="20" />
+                  </Button>
+                </Grid>
+                <Border Classes="group">
+                  <Panel>
+                    <ItemsControl ItemsSource="{Binding Chats}" ItemTemplate="{StaticResource ChatRow}" IsVisible="{Binding HasChats}" />
+                    <TextBlock IsVisible="{Binding !HasChats}" Text="{Binding EmptyText}" Classes="muted" FontSize="14"
+                               TextWrapping="Wrap" Margin="16,14" />
+                  </Panel>
+                </Border>
+                <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" IsVisible="{Binding HasMore}"
+                        Command="{Binding Phone.ShowTabCommand}" CommandParameter="chats" Padding="4,6">
+                  <TextBlock Text="{Binding MoreText}" FontSize="14" Foreground="{DynamicResource Amber}" />
+                </Button>
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Chats: every chat, wherever it runs -->
+    <ScrollViewer IsVisible="{Binding IsChatsTab}" Padding="{DynamicResource SafeTop}">
+      <StackPanel Margin="20,10,20,28" Spacing="18">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock Classes="largeTitle" Text="Chats" />
+          <Button Grid.Column="1" Classes="round" Theme="{StaticResource PrimaryButton}"
+                  Command="{Binding NewChatCommand}" CommandParameter="{x:Null}" AutomationProperties.Name="New chat">
+            <c:LucideIcon Data="{StaticResource IconPlus}" Width="20" Height="20" />
+          </Button>
+        </Grid>
+        <Border Classes="group" IsVisible="{Binding Shell.HasConversations}">
+          <ItemsControl ItemsSource="{Binding Shell.Conversations}" ItemTemplate="{StaticResource ChatRow}" />
+        </Border>
+        <StackPanel IsVisible="{Binding !Shell.HasConversations}" Spacing="8" Margin="0,40,0,0">
+          <c:LucideIcon Data="{StaticResource IconChat}" Width="28" Height="28" Foreground="{DynamicResource Dust}" HorizontalAlignment="Center" />
+          <TextBlock Classes="strong" Text="No chats yet" HorizontalAlignment="Center" />
+          <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap" FontSize="15"
+                     Text="Chats you start here or on any of your devices show up in this list." />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Approvals -->
+    <ScrollViewer IsVisible="{Binding IsApprovalsTab}" Padding="{DynamicResource SafeTop}">
+      <StackPanel Margin="20,10,20,28" Spacing="18">
+        <TextBlock Classes="largeTitle" Text="Approvals" />
+        <Border Classes="alert" IsVisible="{Binding Shell.Approvals.Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding Shell.Approvals.Error}" />
+        </Border>
+        <StackPanel IsVisible="{Binding Shell.Approvals.IsEmpty}" Spacing="8" Margin="0,40,0,0">
+          <c:LucideIcon Data="{StaticResource IconShieldCheck}" Width="28" Height="28" Foreground="{DynamicResource Dust}" HorizontalAlignment="Center" />
+          <TextBlock Classes="strong" Text="Nothing needs your decision" HorizontalAlignment="Center" />
+          <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap" FontSize="15"
+                     Text="When someone you look after asks for something that needs your OK, it shows up here." />
+        </StackPanel>
+        <ItemsControl ItemsSource="{Binding Shell.Approvals.Items}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><StackPanel Spacing="12" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ActionItemViewModel">
+              <Border Classes="group" Padding="16,14">
+                <StackPanel Spacing="12">
+                  <StackPanel Spacing="4">
+                    <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource Light}" FontSize="16">
+                      <Run Text="{Binding Requester}" FontWeight="SemiBold" />
+                      <Run Text="asked to" Foreground="{DynamicResource Fog}" />
+                      <Run Text="{Binding Action}" FontWeight="SemiBold" />
+                    </TextBlock>
+                    <TextBlock Classes="mono secondary" Text="{Binding Details}" IsVisible="{Binding HasDetails}" TextWrapping="Wrap" />
+                    <TextBlock Classes="meta" Text="{Binding Expires}" />
+                  </StackPanel>
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                    <Button Theme="{StaticResource SecondaryButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="44"
+                            Command="{Binding $parent[v:PhoneShellView].((vm:PhoneShellViewModel)DataContext).Shell.Approvals.DenyCommand}" CommandParameter="{Binding}"
+                            Content="Deny" />
+                    <Button Grid.Column="1" Theme="{StaticResource PrimaryButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" MinHeight="44"
+                            Command="{Binding $parent[v:PhoneShellView].((vm:PhoneShellViewModel)DataContext).Shell.Approvals.ApproveCommand}" CommandParameter="{Binding}"
+                            Content="Approve once" />
+                  </Grid>
+                </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Settings -->
+    <ScrollViewer IsVisible="{Binding IsSettingsTab}" Padding="{DynamicResource SafeTop}">
+      <StackPanel Margin="20,10,20,28" Spacing="22">
+        <TextBlock Classes="largeTitle" Text="Settings" />
+
+        <StackPanel Spacing="8">
+          <TextBlock Classes="label" Text="This device" Margin="16,0" />
+          <Border Classes="group" Padding="16,12">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="meta" Text="Name your other devices see" />
+              <TextBox Text="{Binding Shell.DeviceName}" AutomationProperties.Name="Device name" FontSize="16" />
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="meta" TextWrapping="Wrap" Margin="16,0"
+                     Text="Chats on your other devices can ask Lucia to use this iPhone's location, timers, and alerts. You approve those on the device you're chatting from, unless that chat is set to Automate." />
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+          <TextBlock Classes="label" Text="New chats" Margin="16,0" />
+          <Border Classes="group" Padding="16,12">
+            <StackPanel Spacing="12">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="meta" Text="Model" />
+                <ComboBox ItemsSource="{Binding Shell.Models}" SelectedItem="{Binding Shell.DefaultModel}" HorizontalAlignment="Stretch"
+                          MinHeight="44" AutomationProperties.Name="Default model">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:ModelOption">
+                      <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" FontSize="16" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding Shell.DefaultSupportsReasoning}">
+                <TextBlock Classes="meta" Text="Reasoning" />
+                <ComboBox ItemsSource="{Binding Shell.ReasoningOptions}" SelectedItem="{Binding Shell.DefaultReasoning}" HorizontalAlignment="Stretch"
+                          MinHeight="44" AutomationProperties.Name="Default reasoning">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:ReasoningOption">
+                      <TextBlock Text="{Binding Label}" FontSize="16" />
+                    </DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+          <TextBlock Classes="meta" TextWrapping="Wrap" Margin="16,0,16,14"
+                     Text="Each chat can still switch its own model and reasoning." />
+          <TextBlock Classes="label" Text="Appearance" Margin="16,0" />
+          <Border Classes="group" Padding="6">
+            <UniformGrid Columns="3">
+              <RadioButton Theme="{StaticResource Segment}" GroupName="phone-theme" Content="System" MinHeight="40" HorizontalContentAlignment="Center"
+                           IsChecked="{Binding Shell.Theme, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=System, Mode=OneWay}"
+                           Command="{Binding Shell.SetThemeCommand}" CommandParameter="System" />
+              <RadioButton Theme="{StaticResource Segment}" GroupName="phone-theme" Content="Light" MinHeight="40" HorizontalContentAlignment="Center"
+                           IsChecked="{Binding Shell.Theme, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Light, Mode=OneWay}"
+                           Command="{Binding Shell.SetThemeCommand}" CommandParameter="Light" />
+              <RadioButton Theme="{StaticResource Segment}" GroupName="phone-theme" Content="Dark" MinHeight="40" HorizontalContentAlignment="Center"
+                           IsChecked="{Binding Shell.Theme, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Dark, Mode=OneWay}"
+                           Command="{Binding Shell.SetThemeCommand}" CommandParameter="Dark" />
+            </UniformGrid>
+          </Border>
+        </StackPanel>
+
+        <StackPanel Spacing="8">
+          <TextBlock Classes="label" Text="Account" Margin="16,0" />
+          <Border Classes="group">
+            <StackPanel>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="12" Margin="16,12">
+                <Border Width="36" Height="36" CornerRadius="18" Background="{DynamicResource AmberSoft}">
+                  <TextBlock Text="{Binding Shell.MemberInitial}" Foreground="{DynamicResource Amber}" FontWeight="SemiBold"
+                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Classes="rowTitle" Text="{Binding Shell.MemberName}" />
+                  <TextBlock Classes="meta" Text="{Binding Shell.MemberDetail}" />
+                </StackPanel>
+              </Grid>
+              <Border Height="1" Background="{DynamicResource Stone}" Margin="16,0,0,0" />
+              <TextBlock Classes="meta" Text="{Binding Shell.Server}" Margin="16,12" TextTrimming="CharacterEllipsis" />
+              <Border Height="1" Background="{DynamicResource Stone}" Margin="16,0,0,0" />
+              <Button Classes="row" MinHeight="48" Command="{Binding Shell.SignOutCommand}" CommandParameter="{x:Null}">
+                <TextBlock Text="Sign out" Foreground="{DynamicResource Rose}" FontSize="16" Margin="16,0" VerticalAlignment="Center" />
+              </Button>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+
+    <!-- Tab bar -->
+    <Border Grid.Row="1" Background="{DynamicResource Obsidian}" BorderBrush="{DynamicResource Stone}" BorderThickness="0,1,0,0"
+            Padding="{DynamicResource SafeBottom}">
+      <UniformGrid Columns="4" Height="54">
+        <Button Classes="tab" Classes.on="{Binding IsDevicesTab}" Command="{Binding ShowTabCommand}" CommandParameter="devices" AutomationProperties.Name="Devices">
+          <StackPanel Spacing="3">
+            <c:LucideIcon Data="{StaticResource IconSmartphone}" Width="22" Height="22" HorizontalAlignment="Center" />
+            <TextBlock Text="Devices" />
+          </StackPanel>
+        </Button>
+        <Button Classes="tab" Classes.on="{Binding IsChatsTab}" Command="{Binding ShowTabCommand}" CommandParameter="chats" AutomationProperties.Name="Chats">
+          <StackPanel Spacing="3">
+            <c:LucideIcon Data="{StaticResource IconChat}" Width="22" Height="22" HorizontalAlignment="Center" />
+            <TextBlock Text="Chats" />
+          </StackPanel>
+        </Button>
+        <Button Classes="tab" Classes.on="{Binding IsApprovalsTab}" Command="{Binding ShowTabCommand}" CommandParameter="approvals" AutomationProperties.Name="Approvals">
+          <Panel>
+            <StackPanel Spacing="3">
+              <c:LucideIcon Data="{StaticResource IconShieldCheck}" Width="22" Height="22" HorizontalAlignment="Center" />
+              <TextBlock Text="Approvals" />
+            </StackPanel>
+            <Border IsVisible="{Binding Shell.Approvals.HasBadge}" Background="{DynamicResource Rose}" CornerRadius="9" MinWidth="18" Height="18"
+                    HorizontalAlignment="Center" VerticalAlignment="Top" Margin="26,-4,0,0" Padding="5,0">
+              <TextBlock Text="{Binding Shell.Approvals.Badge}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource OnAccent}"
+                         HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+          </Panel>
+        </Button>
+        <Button Classes="tab" Classes.on="{Binding IsSettingsTab}" Command="{Binding ShowTabCommand}" CommandParameter="settings" AutomationProperties.Name="Settings">
+          <StackPanel Spacing="3">
+            <c:LucideIcon Data="{StaticResource IconSettings}" Width="22" Height="22" HorizontalAlignment="Center" />
+            <TextBlock Text="Settings" />
+          </StackPanel>
+        </Button>
+      </UniformGrid>
+    </Border>
+
+    <!-- A chat, pushed over the tabs -->
+    <Panel Grid.RowSpan="2" IsVisible="{Binding IsChatOpen}">
+      <v:PhoneConversationView DataContext="{Binding OpenChat}" />
+    </Panel>
+  </Grid>
+</UserControl>

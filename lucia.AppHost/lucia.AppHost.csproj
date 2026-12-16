@@ -1,4 +1,4 @@
-<Project Sdk="Aspire.AppHost.Sdk/17.0.0">
+<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <PreviewFeatures>enable</PreviewFeatures>
@@ -9,6 +9,7 @@
 	<AspireUseCliBundle>true</AspireUseCliBundle>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost" />
     <PackageReference Include="Aspire.Hosting.Azure.AIFoundry" />
     <PackageReference Include="Aspire.Hosting.Azure.CognitiveServices" />
     <PackageReference Include="Aspire.Hosting.Dotnet" />
@@ -25,7 +26,6 @@
     <PackageReference Include="Microsoft.Extensions.Options" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\lucia.AgentHost\lucia.AgentHost.csproj" />
     <ProjectReference Include="..\lucia.MusicAgent\lucia.MusicAgent.csproj" IsAspireProjectResource="false" />
     <ProjectReference Include="..\lucia.TimerAgent\lucia.TimerAgent.csproj" IsAspireProjectResource="false" />
   </ItemGroup>

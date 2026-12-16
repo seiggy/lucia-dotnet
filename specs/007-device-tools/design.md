@@ -46,7 +46,7 @@ sequenceDiagram
     API-->>App: { type: "llm", text } or the next tool_call
 ```
 
-- The run lives in memory on the server for up to 10 minutes. A parked call waits up to 5 minutes for the device, then the model is told the device didn't answer.
+- The run lives in memory on the server. A parked call waits until the device posts a result or the member presses Stop, with no timeout. A text app isn't a voice turn, and a consent card can sit unseen for hours. A run the app abandons is cleared after a week, and a server restart ends every run.
 - One call is outstanding at a time, matching the harness's sequential tool invocation.
 - The HTTP request that started the run doesn't own it. Closing the app or losing the network leaves the run to time out. `DELETE /api/me/conversation/runs/{runId}` stops it.
 - A server restart loses parked runs. The app shows the run as stopped and the member asks again.
@@ -141,4 +141,4 @@ The protocol and policy are platform-neutral. Each platform adds its own tool pr
 
 - Should Ask guardian device calls notify the guardian's own device so they can approve on the spot?
 - Should administrators get a device activity page, or is the member's request list enough?
-- How long should a device run wait for consent: 5 minutes, or until the member closes the app?
+- Decided: a device run waits for consent until the member answers or stops it. The app's **Automate** switch (per chat, off by default) skips consent cards; the device owner's policy and the server's family rules still apply.

@@ -109,4 +109,32 @@ public sealed class SqliteLlmUsageStore : ILlmUsageStore
 
         return results;
     }
+
+    public async Task<IReadOnlyList<LlmUsageRecord>> ListSinceAsync(
+        string memberId,
+        DateTime since,
+        int limit = 50_000,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(memberId);
+
+        using var connection = _connectionFactory.CreateConnection();
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = "SELECT data FROM llm_usage WHERE member_id = @memberId AND timestamp >= @since ORDER BY timestamp DESC LIMIT @limit;";
+        cmd.Parameters.AddWithValue("@memberId", memberId);
+        cmd.Parameters.AddWithValue("@since", since.ToUniversalTime().ToString("O"));
+        cmd.Parameters.AddWithValue("@limit", limit);
+
+        var results = new List<LlmUsageRecord>();
+        using var reader = await cmd.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (JsonSerializer.Deserialize<LlmUsageRecord>(reader.GetString(0), JsonOptions) is { } record)
+            {
+                results.Add(record);
+            }
+        }
+
+        return results;
+    }
 }

@@ -2,36 +2,74 @@
   <!-- PROTOTYPE: throwaway spike for the family member app. Not part of lucia-dotnet.slnx. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net11.0</TargetFramework>
+    <DesktopTargetFramework>net11.0</DesktopTargetFramework>
     <!-- Windows builds get the computer-use tools (UI Automation through FlaUI). -->
-    <TargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net11.0-windows</TargetFramework>
+    <DesktopTargetFramework Condition="$([MSBuild]::IsOSPlatform('Windows'))">net11.0-windows</DesktopTargetFramework>
+    <TargetFrameworks>$(DesktopTargetFramework)</TargetFrameworks>
+    <!-- The iPhone app builds on a Mac (build-ios.sh), or anywhere with the ios workload and -p:LuciaIos=true. -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX')) or '$(LuciaIos)' == 'true'">$(DesktopTargetFramework);net11.0-ios</TargetFrameworks>
     <Nullable>enable</Nullable>
-    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- build-release.ps1 overrides this with the release version. -->
+    <Version>0.12.10</Version>
+    <ApplicationManifest Condition="'$(TargetFramework)' != 'net11.0-ios'">app.manifest</ApplicationManifest>
+    <!-- The taskbar, Start menu, and Explorer show the exe's icon, not the window's. -->
+    <ApplicationIcon Condition="'$(TargetFramework)' != 'net11.0-ios'">Assets\lucia.ico</ApplicationIcon>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' == 'net11.0-ios'">
+    <OutputType>Exe</OutputType>
+    <SupportedOSPlatformVersion>17.0</SupportedOSPlatformVersion>
+    <!-- Change to an id your Apple team can sign, such as com.yourname.lucia. -->
+    <ApplicationId Condition="'$(ApplicationId)' == ''">com.lucia.member</ApplicationId>
+    <ApplicationTitle>Lucia</ApplicationTitle>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <AppBundleManifest>Platforms/iOS/Info.plist</AppBundleManifest>
+    <CodesignEntitlements>Platforms/iOS/Entitlements.plist</CodesignEntitlements>
   </PropertyGroup>
 
   <ItemGroup>
     <AvaloniaResource Include="Assets\**" />
+    <None Include="Sandbox\**" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="update.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Avalonia" Version="12.2.0" />
-    <PackageReference Include="Avalonia.Desktop" Version="12.2.0" />
+    <PackageReference Include="Avalonia.Controls.WebView" Version="12.1.2" />
+    <PackageReference Include="Avalonia.Desktop" Version="12.2.0" Condition="'$(TargetFramework)' != 'net11.0-ios'" />
+    <PackageReference Include="Avalonia.iOS" Version="12.2.0" Condition="'$(TargetFramework)' == 'net11.0-ios'" />
     <PackageReference Include="Avalonia.Themes.Fluent" Version="12.2.0" />
-    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3">
+    <PackageReference Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.3" Condition="'$(TargetFramework)' != 'net11.0-ios'">
       <IncludeAssets Condition="'$(Configuration)' != 'Debug'">None</IncludeAssets>
       <PrivateAssets Condition="'$(Configuration)' != 'Debug'">All</PrivateAssets>
     </PackageReference>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageReference Include="Hyperlight.HyperlightSandbox.Api" Version="0.10.0" />
+    <PackageReference Include="Hyperlight.HyperlightSandbox.Guest.Python" Version="0.10.0" />
+    <PackageReference Include="Hyperlight.HyperlightSandbox.PInvoke" Version="0.10.0" />
     <PackageReference Include="Markdown.Avalonia.Tight" Version="12.0.2" />
+    <PackageReference Include="ModelContextProtocol.Core" Version="2.4.1" />
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+    <PackageReference Include="Velopack" Version="1.2.161" />
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-windows'">
     <PackageReference Include="FlaUI.UIA3" Version="5.0.0" />
+    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4314.35" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' != 'net11.0-windows'">
     <Compile Remove="Services\DeviceTools\Windows\**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' != 'net11.0-ios'">
+    <Compile Remove="Platforms\iOS\**" />
+    <None Remove="Platforms\iOS\**" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net11.0-ios'">
+    <!-- The desktop entry point; iOS starts in Platforms/iOS/IosProgram.cs. -->
+    <Compile Remove="Program.cs" />
   </ItemGroup>
 </Project>
 

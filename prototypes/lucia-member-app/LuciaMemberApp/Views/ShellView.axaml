@@ -11,8 +11,11 @@
         <StackPanel Spacing="1">
           <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" Classes.unread="{Binding HasUnread}" />
           <Panel>
-            <TextBlock Classes="muted small" IsVisible="{Binding ShowTime}"
-                       Text="{Binding LastActiveAt, Converter={x:Static conv:RelativeTimeConverter.Instance}}" />
+            <StackPanel Orientation="Horizontal" Spacing="5" IsVisible="{Binding ShowTime}">
+              <c:LucideIcon Data="{StaticResource IconCalendarClock}" Width="11" Height="11" Foreground="{DynamicResource Dust}" VerticalAlignment="Center"
+                            IsVisible="{Binding IsAutomationRun}" ToolTip.Tip="From an automation" />
+              <TextBlock Classes="muted small" Text="{Binding LastActiveAt, Converter={x:Static conv:RelativeTimeConverter.Instance}}" />
+            </StackPanel>
             <TextBlock Classes="small" Foreground="{DynamicResource Amber}" Text="Lucia is working…" IsVisible="{Binding IsSending}" />
             <TextBlock Classes="small" Foreground="{DynamicResource Amber}" Text="Waiting for your answer" IsVisible="{Binding ShowWaiting}" />
           </Panel>
@@ -31,6 +34,22 @@
   </UserControl.Resources>
 
   <UserControl.Styles>
+    <!-- The browser panel's resize handle: a quiet strip that shows a line when it can be grabbed. -->
+    <Style Selector="Thumb.resizer">
+      <Setter Property="Width" Value="6" />
+      <Setter Property="Cursor" Value="SizeWestEast" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}">
+            <Border Name="PART_Line" Width="2" HorizontalAlignment="Center" Background="Transparent" CornerRadius="1" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Thumb.resizer:pointerover /template/ Border#PART_Line, Thumb.resizer:pressed /template/ Border#PART_Line, Thumb.resizer:focus-visible /template/ Border#PART_Line">
+      <Setter Property="Background" Value="{DynamicResource Amber}" />
+    </Style>
     <!-- The archive button shows on hover, on the open chat, and on keyboard focus; status dots give way to it. -->
     <Style Selector="Button.rowAction"><Setter Property="IsVisible" Value="False" /></Style>
     <Style Selector="ListBoxItem:pointerover Button.rowAction, ListBoxItem:selected Button.rowAction, ListBoxItem:focus-within Button.rowAction">
@@ -41,9 +60,10 @@
 
   <UserControl.KeyBindings>
     <KeyBinding Gesture="Ctrl+N" Command="{Binding NewChatCommand}" />
+    <KeyBinding Gesture="Ctrl+OemComma" Command="{Binding OpenSettingsCommand}" />
   </UserControl.KeyBindings>
 
-  <Grid ColumnDefinitions="272,*">
+  <Grid ColumnDefinitions="272,*,Auto">
     <!-- Rail: new chat, member pages, then recent chats by last activity -->
     <Border Background="{DynamicResource Obsidian}" BorderBrush="{DynamicResource Stone}" BorderThickness="0,0,1,0">
       <DockPanel>
@@ -108,30 +128,11 @@
               <TextBlock Classes="strong" Text="{Binding MemberName}" TextTrimming="CharacterEllipsis" />
               <TextBlock Classes="muted small" Text="{Binding MemberDetail}" TextTrimming="CharacterEllipsis" />
             </StackPanel>
-            <Button Grid.Column="2" Theme="{StaticResource GhostButton}" Command="{Binding SignOutCommand}"
-                    ToolTip.Tip="Sign out of this device" AutomationProperties.Name="Sign out">
-              <c:LucideIcon Data="{StaticResource IconLogOut}" Width="16" Height="16" />
-            </Button>
+            <ToggleButton Grid.Column="2" Theme="{StaticResource GhostToggle}" IsChecked="{Binding IsSettingsShown, Mode=OneWay}"
+                          Command="{Binding OpenSettingsCommand}" ToolTip.Tip="Settings (Ctrl+,)" AutomationProperties.Name="Settings">
+              <c:LucideIcon Data="{StaticResource IconSettings}" Width="17" Height="17" />
+            </ToggleButton>
           </Grid>
-          <Border Background="{DynamicResource Basalt}" CornerRadius="8" Padding="4">
-            <UniformGrid Columns="3" AutomationProperties.Name="Theme">
-              <RadioButton Theme="{StaticResource Segment}" GroupName="theme" Command="{Binding SetThemeCommand}" CommandParameter="System"
-                           IsChecked="{Binding Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=System}"
-                           ToolTip.Tip="Follow your system setting">
-                <StackPanel Orientation="Horizontal" Spacing="5"><c:LucideIcon Data="{StaticResource IconMonitor}" Width="13" Height="13" /><TextBlock Text="System" FontSize="11" /></StackPanel>
-              </RadioButton>
-              <RadioButton Theme="{StaticResource Segment}" GroupName="theme" Command="{Binding SetThemeCommand}" CommandParameter="Light"
-                           IsChecked="{Binding Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Light}"
-                           ToolTip.Tip="Always light">
-                <StackPanel Orientation="Horizontal" Spacing="5"><c:LucideIcon Data="{StaticResource IconSun}" Width="13" Height="13" /><TextBlock Text="Light" FontSize="11" /></StackPanel>
-              </RadioButton>
-              <RadioButton Theme="{StaticResource Segment}" GroupName="theme" Command="{Binding SetThemeCommand}" CommandParameter="Dark"
-                           IsChecked="{Binding Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Dark}"
-                           ToolTip.Tip="Always dark">
-                <StackPanel Orientation="Horizontal" Spacing="5"><c:LucideIcon Data="{StaticResource IconMoon}" Width="13" Height="13" /><TextBlock Text="Dark" FontSize="11" /></StackPanel>
-              </RadioButton>
-            </UniformGrid>
-          </Border>
         </StackPanel>
 
         <Panel>
@@ -153,11 +154,11 @@
     <Grid Grid.Column="1" RowDefinitions="Auto,*" IsVisible="{Binding IsPageShown}">
       <Grid ColumnDefinitions="*,Auto" Margin="32,28,32,0">
         <StackPanel Spacing="4">
-          <TextBlock Classes="h1" Text="{Binding SelectedPage.Title}" />
-          <TextBlock Classes="secondary" Text="{Binding SelectedPage.Description}" TextWrapping="Wrap" />
+          <TextBlock Classes="h1" Text="{Binding CurrentPage.Title}" />
+          <TextBlock Classes="secondary" Text="{Binding CurrentPage.Description}" TextWrapping="Wrap" />
         </StackPanel>
         <Button Grid.Column="1" Theme="{StaticResource GhostButton}" VerticalAlignment="Top"
-                Command="{Binding SelectedPage.RefreshCommand}" ToolTip.Tip="Refresh" AutomationProperties.Name="Refresh">
+                Command="{Binding CurrentPage.RefreshCommand}" IsVisible="{Binding CurrentPage.CanRefresh}" ToolTip.Tip="Refresh" AutomationProperties.Name="Refresh">
           <StackPanel Orientation="Horizontal" Spacing="6">
             <c:LucideIcon Data="{StaticResource IconRefresh}" Width="16" Height="16" />
             <TextBlock Text="Refresh" />
@@ -166,13 +167,37 @@
       </Grid>
       <DockPanel Grid.Row="1" Margin="32,20,32,24">
         <Border DockPanel.Dock="Top" Classes="alert" Margin="0,0,0,16"
-                IsVisible="{Binding SelectedPage.Error, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <TextBlock Text="{Binding SelectedPage.Error}" />
+                IsVisible="{Binding CurrentPage.Error, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding CurrentPage.Error}" />
         </Border>
-        <ContentControl Content="{Binding SelectedPage}" />
+        <ContentControl Content="{Binding CurrentPage}" />
       </DockPanel>
     </Grid>
+    <!-- In-app browser: pages Lucia opens, and their WebMCP tools -->
+    <Border Grid.Column="2" Name="BrowserPanel" Width="560" IsVisible="{Binding IsBrowserOpen}" Background="{DynamicResource Obsidian}"
+            BorderBrush="{DynamicResource Stone}" BorderThickness="1,0,0,0">
+      <DockPanel>
+        <!-- Drag the left edge to resize; double-click resets it. The web view is a native window that draws over anything on it, so the handle gets its own strip. -->
+        <Thumb Name="BrowserResizer" DockPanel.Dock="Left" Classes="resizer" Focusable="True"
+               ToolTip.Tip="Drag to resize. Double-click to reset." AutomationProperties.Name="Resize the browser panel" />
+        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="10" Margin="14,12">
+          <c:LucideIcon Data="{StaticResource IconGlobe}" Width="16" Height="16" VerticalAlignment="Center" Foreground="{DynamicResource Dust}" />
+          <TextBox Grid.Column="1" Text="{Binding BrowserAddress}" PlaceholderText="Address" AutomationProperties.Name="Address">
+            <TextBox.KeyBindings>
+              <KeyBinding Gesture="Enter" Command="{Binding GoCommand}" />
+            </TextBox.KeyBindings>
+          </TextBox>
+          <Button Grid.Column="2" Theme="{StaticResource GhostButton}" Command="{Binding CloseBrowserCommand}"
+                  ToolTip.Tip="Close the browser" AutomationProperties.Name="Close the browser">
+            <c:LucideIcon Data="{StaticResource IconX}" Width="16" Height="16" />
+          </Button>
+        </Grid>
+        <Border DockPanel.Dock="Top" Classes="alert" Margin="14,0,14,10"
+                IsVisible="{Binding BrowserError, Converter={x:Static ObjectConverters.IsNotNull}}">
+          <TextBlock Text="{Binding BrowserError}" />
+        </Border>
+        <NativeWebView x:Name="Browser" />
+      </DockPanel>
+    </Border>
   </Grid>
 </UserControl>
-
-

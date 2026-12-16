@@ -46,6 +46,8 @@ export interface FamilyMember {
   capabilityRules: CapabilityRule[]
   llmControls: MemberLlmControls
   useAssistantHarness: boolean
+  allowHostCodeExecution: boolean
+  sandboxAllowedDomains: string[]
   createdAt: string
   updatedAt: string
 }
@@ -58,6 +60,8 @@ export interface FamilyMemberRequest {
   isActive?: boolean
   accessExpiresAt?: string | null
   useAssistantHarness?: boolean
+  allowHostCodeExecution?: boolean
+  sandboxAllowedDomains?: string[]
 }
 
 export interface MemberIdentityLink {
@@ -146,6 +150,18 @@ export interface OidcSettingsUpdate {
   /** Omit to keep the saved secret. */
   portalClientSecret?: string
   clearPortalClientSecret?: boolean
+}
+
+/** The desktop companion app this server hosts, from GET /api/member-app. */
+export interface MemberAppInfo {
+  available: boolean
+  version: string | null
+  installerUrl: string
+  feedUrl: string
+}
+
+export function getMemberAppInfo(signal?: AbortSignal): Promise<MemberAppInfo> {
+  return request<MemberAppInfo>('/member-app', 'Could not check for the desktop app.', { signal })
 }
 
 async function request<T>(path: string, fallback: string, init?: RequestInit): Promise<T> {
@@ -243,5 +259,7 @@ export function toRequest(m: FamilyMember): FamilyMemberRequest {
     isActive: m.isActive,
     accessExpiresAt: m.accessExpiresAt ?? null,
     useAssistantHarness: m.useAssistantHarness,
+    allowHostCodeExecution: m.allowHostCodeExecution,
+    sandboxAllowedDomains: m.sandboxAllowedDomains ?? [],
   }
 }

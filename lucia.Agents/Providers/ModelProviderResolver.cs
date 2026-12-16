@@ -81,6 +81,11 @@ public sealed class ModelProviderResolver : IModelProviderResolver
             builder.UseLogging();
         }
 
+        // Closest to the provider: tool calls a model wrote as text become real calls, and a rejected reasoning level is retried once.
+        builder
+            .Use(client => new LeakedToolCallChatClient(client))
+            .Use(client => new ReasoningFallbackChatClient(client, provider.Id, _logger));
+
         return new MemberModelChatClient(
             builder.Build(_serviceProvider),
             provider,

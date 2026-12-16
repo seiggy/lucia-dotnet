@@ -17,9 +17,13 @@ internal sealed class RecordingPromptCacheService : IPromptCacheService
         IList<ChatMessage> messages, AgentChoiceResult decision, CancellationToken cancellationToken = default)
         => Task.CompletedTask;
 
+    // Like the Redis cache: an exact key match, or an identical semantic query (a 1.0 similarity score).
     public Task<CachedChatResponseData?> TryGetCachedChatResponseAsync(
         string normalizedPrompt, string? semanticQueryText = null, CancellationToken cancellationToken = default)
-        => Task.FromResult<CachedChatResponseData?>(null);
+        => Task.FromResult(CachedChatResponses
+            .Where(r => r.Key == normalizedPrompt || (semanticQueryText is not null && r.Data.NormalizedPrompt == semanticQueryText))
+            .Select(r => (CachedChatResponseData?)r.Data)
+            .FirstOrDefault());
 
     public Task CacheChatResponseAsync(
         string normalizedPrompt, CachedChatResponseData data, CancellationToken cancellationToken = default)

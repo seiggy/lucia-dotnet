@@ -21,6 +21,11 @@
     <PackageReference Include="AgentMemory.Extraction.Llm" />
     <PackageReference Include="AgentMemory.Neo4j" />
     <PackageReference Include="Aspire.StackExchange.Redis" />
+    <PackageReference Include="Cronos" />
+    <PackageReference Include="DocumentFormat.OpenXml" />
+    <PackageReference Include="Hyperlight.HyperlightSandbox.Api" />
+    <PackageReference Include="Hyperlight.HyperlightSandbox.Guest.Python" />
+    <PackageReference Include="Hyperlight.HyperlightSandbox.PInvoke" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
     <PackageReference Include="Microsoft.Extensions.Caching.StackExchangeRedis" />
@@ -31,6 +36,7 @@
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Microsoft.FeatureManagement.AspNetCore" />
     <PackageReference Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets" />
+    <PackageReference Include="PdfPig" />
     <PackageReference Include="Scalar.AspNetCore" />
   </ItemGroup>
   <ItemGroup Condition="'$(ExcludeSpeech)' == 'true'">

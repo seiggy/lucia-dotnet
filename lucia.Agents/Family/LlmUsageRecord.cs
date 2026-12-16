@@ -17,6 +17,8 @@ public sealed class LlmUsageRecord
 
     public string? AgentId { get; init; }
 
+    public string? ConversationId { get; init; }
+
     public long InputTokens { get; init; }
 
     public long OutputTokens { get; init; }

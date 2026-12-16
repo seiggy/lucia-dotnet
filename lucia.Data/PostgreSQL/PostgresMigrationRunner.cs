@@ -13,7 +13,7 @@ public sealed partial class PostgresMigrationRunner : IHostedService
 {
     internal const long AdvisoryLockKey = 0x4C554349414D4947;
 
-    private const int ConfigSchemaVersion = 4;
+    private const int ConfigSchemaVersion = 6;
     private const int TracesSchemaVersion = 2;
     private const int TasksSchemaVersion = 2;
     private const string TraceSearchIndex = "idx_command_traces_clean_text_trgm";
@@ -90,7 +90,7 @@ public sealed partial class PostgresMigrationRunner : IHostedService
                 config,
                 "config",
                 ConfigSchemaVersion,
-                [ApplyConfigV1Async, ApplyConfigV2Async, ApplyConfigV3Async, ApplyConfigV4Async],
+                [ApplyConfigV1Async, ApplyConfigV2Async, ApplyConfigV3Async, ApplyConfigV4Async, ApplyConfigV5Async, ApplyConfigV6Async],
                 cancellationToken).ConfigureAwait(false);
             await MigrateDatabaseAsync(
                 traces,
@@ -751,6 +751,49 @@ public sealed partial class PostgresMigrationRunner : IHostedService
 
     // ── luciatraces database migrations ──────────────────────────────────────
 
+    private static async Task ApplyConfigV5Async(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        await using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            CREATE TABLE IF NOT EXISTS public.meetings (
+                id TEXT PRIMARY KEY,
+                member_id TEXT NOT NULL,
+                started_at TIMESTAMPTZ NOT NULL,
+                account TEXT,
+                search_text TEXT NOT NULL,
+                data JSONB NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_meetings_member_started ON public.meetings(member_id, started_at DESC);
+            """;
+        await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    // Members' saved items: custom agents and automations.
+    private static async Task ApplyConfigV6Async(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        CancellationToken cancellationToken)
+    {
+        await using var cmd = connection.CreateCommand();
+        cmd.Transaction = transaction;
+        cmd.CommandText = """
+            CREATE TABLE IF NOT EXISTS public.member_documents (
+                collection TEXT NOT NULL,
+                id TEXT NOT NULL,
+                owner_id TEXT NOT NULL,
+                shared BOOLEAN NOT NULL DEFAULT FALSE,
+                updated_at TIMESTAMPTZ NOT NULL,
+                data JSONB NOT NULL,
+                PRIMARY KEY (collection, id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_member_documents_owner ON public.member_documents(collection, owner_id);
+            """;
+        await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
     private static async Task ApplyTracesV1Async(NpgsqlConnection connection, NpgsqlTransaction transaction, CancellationToken cancellationToken)
     {
         await using var cmd = connection.CreateCommand();

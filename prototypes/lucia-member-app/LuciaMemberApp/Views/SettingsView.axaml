@@ -1,0 +1,236 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             xmlns:conv="using:LuciaMemberApp.Converters"
+             xmlns:m="using:LuciaMemberApp.Models"
+             x:Class="LuciaMemberApp.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.2" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+    </Style>
+    <Style Selector="TextBlock.path">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer>
+    <StackPanel Spacing="28" MaxWidth="720" HorizontalAlignment="Left" Margin="0,0,16,24">
+
+      <!-- Appearance -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section" Text="APPEARANCE" />
+        <Border Classes="card" Padding="20,16">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="strong" Text="Theme" />
+              <TextBlock Classes="muted small" Text="System follows your Windows or macOS setting." />
+            </StackPanel>
+            <Border Grid.Column="1" Background="{DynamicResource Basalt}" CornerRadius="8" Padding="4" Width="270">
+              <UniformGrid Columns="3" AutomationProperties.Name="Theme">
+                <RadioButton Theme="{StaticResource Segment}" GroupName="theme" Command="{Binding Owner.SetThemeCommand}" CommandParameter="System"
+                             IsChecked="{Binding Owner.Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=System}">
+                  <StackPanel Orientation="Horizontal" Spacing="5"><c:LucideIcon Data="{StaticResource IconMonitor}" Width="13" Height="13" /><TextBlock Text="System" FontSize="12" /></StackPanel>
+                </RadioButton>
+                <RadioButton Theme="{StaticResource Segment}" GroupName="theme" Command="{Binding Owner.SetThemeCommand}" CommandParameter="Light"
+                             IsChecked="{Binding Owner.Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Light}">
+                  <StackPanel Orientation="Horizontal" Spacing="5"><c:LucideIcon Data="{StaticResource IconSun}" Width="13" Height="13" /><TextBlock Text="Light" FontSize="12" /></StackPanel>
+                </RadioButton>
+                <RadioButton Theme="{StaticResource Segment}" GroupName="theme" Command="{Binding Owner.SetThemeCommand}" CommandParameter="Dark"
+                             IsChecked="{Binding Owner.Theme, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=Dark}">
+                  <StackPanel Orientation="Horizontal" Spacing="5"><c:LucideIcon Data="{StaticResource IconMoon}" Width="13" Height="13" /><TextBlock Text="Dark" FontSize="12" /></StackPanel>
+                </RadioButton>
+              </UniformGrid>
+            </Border>
+          </Grid>
+        </Border>
+      </StackPanel>
+
+      <!-- New chats -->
+      <StackPanel Spacing="10" IsVisible="{Binding Owner.HasModelChoice}">
+        <TextBlock Classes="section" Text="NEW CHATS" />
+        <Border Classes="card" Padding="20,16">
+          <StackPanel Spacing="14">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+              <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock Classes="strong" Text="Model" />
+                <TextBlock Classes="muted small" TextWrapping="Wrap"
+                           Text="New chats start with this model. You can still switch it in any chat; that change stays with that chat." />
+              </StackPanel>
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Owner.Models}" SelectedItem="{Binding Owner.DefaultModel}"
+                        Width="280" VerticalAlignment="Center" AutomationProperties.Name="Default model">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:ModelOption">
+                    <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20" IsVisible="{Binding Owner.DefaultSupportsReasoning}">
+              <StackPanel Spacing="2" VerticalAlignment="Center">
+                <TextBlock Classes="strong" Text="Reasoning" />
+                <TextBlock Classes="muted small" TextWrapping="Wrap" Text="How hard that model thinks before answering. More thinking is slower and costs more." />
+              </StackPanel>
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Owner.ReasoningOptions}" SelectedItem="{Binding Owner.DefaultReasoning}"
+                        Width="280" VerticalAlignment="Center" AutomationProperties.Name="Default reasoning">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:ReasoningOption">
+                    <TextBlock Text="{Binding Label}" />
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+          </StackPanel>
+        </Border>
+      </StackPanel>
+      <!-- Shell -->
+      <StackPanel Spacing="10">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" Text="SHELL" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding ShellHelp}" />
+        </StackPanel>
+        <Border Classes="alert" IsVisible="{Binding !HostCodeAllowed}">
+          <TextBlock Text="{Binding ShellLockedText}" TextWrapping="Wrap" />
+        </Border>
+        <Border Classes="card" Padding="6" IsEnabled="{Binding HostCodeAllowed}" Opacity="{Binding HostCodeAllowed, Converter={x:Static conv:BoolToOpacityConverter.Instance}}">
+          <ListBox ItemsSource="{Binding ShellOptions}" SelectedItem="{Binding SelectedShell}" Background="Transparent"
+                   ItemContainerTheme="{StaticResource NavItem}" AutomationProperties.Name="Shell">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem"><Setter Property="Padding" Value="14,10" /></Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:ShellOptionViewModel">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                  <c:LucideIcon Data="{StaticResource IconTerminal}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,0,0" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="Medium" />
+                    <TextBlock Classes="path" Text="{Binding Detail}" ToolTip.Tip="{Binding Detail}" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+      </StackPanel>
+
+      <!-- Code sandbox -->
+      <StackPanel Spacing="10">
+        <StackPanel Spacing="2">
+          <TextBlock Classes="section" Text="CODE SANDBOX" />
+          <TextBlock Classes="muted small" TextWrapping="Wrap" Text="{Binding SandboxHelp}" />
+        </StackPanel>
+        <Border Classes="card" Padding="6">
+          <ListBox ItemsSource="{Binding SandboxOptions}" SelectedItem="{Binding SelectedSandbox}" Background="Transparent"
+                   ItemContainerTheme="{StaticResource NavItem}" AutomationProperties.Name="Code sandbox">
+            <ListBox.Styles>
+              <Style Selector="ListBoxItem"><Setter Property="Padding" Value="14,10" /></Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="vm:SandboxOptionViewModel">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                  <c:LucideIcon Data="{StaticResource IconShieldCheck}" Width="16" Height="16" VerticalAlignment="Top" Margin="0,2,0,0" />
+                  <StackPanel Grid.Column="1" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontWeight="Medium" />
+                    <TextBlock Classes="muted small" Text="{Binding Detail}" TextWrapping="Wrap" />
+                  </StackPanel>
+                </Grid>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Border>
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <Button Theme="{StaticResource SecondaryButton}" Command="{Binding TestSandboxCommand}">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <c:LucideIcon Data="{StaticResource IconTerminal}" Width="15" Height="15" />
+              <TextBlock Text="Test the sandbox" />
+            </StackPanel>
+          </Button>
+        </StackPanel>
+        <SelectableTextBlock Classes="path" Text="{Binding SandboxTestResult}" TextWrapping="Wrap"
+                             IsVisible="{Binding SandboxTestResult, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <TextBlock Classes="muted small" Text="{Binding MissingSandboxes}" TextWrapping="Wrap"
+                   IsVisible="{Binding MissingSandboxes, Converter={x:Static ObjectConverters.IsNotNull}}" />
+      </StackPanel>
+
+      <!-- This device, as the member's other devices see it -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section" Text="THIS DEVICE" />
+        <Border Classes="card" Padding="20,16">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="strong" Text="Device name" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Your phone and other computers show this name. A chat there can ask Lucia to use this computer's tools, and you approve each action on the device you're chatting from." />
+            </StackPanel>
+            <TextBox Grid.Column="1" Text="{Binding Owner.DeviceName}" Width="220" VerticalAlignment="Center" AutomationProperties.Name="Device name" />
+          </Grid>
+        </Border>
+        <Border Classes="card" Padding="20,16" IsVisible="{Binding CanUseTray}">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+            <StackPanel Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="strong" Text="Keep Lucia in the system tray" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap"
+                         Text="Minimizing or closing the window keeps Lucia running in the tray, so automations and your other devices can still use this computer. Click the tray icon to open it, or right-click it to quit." />
+            </StackPanel>
+            <ToggleSwitch Grid.Column="1" IsChecked="{Binding MinimizeToTray}" OnContent="" OffContent="" VerticalAlignment="Center"
+                          AutomationProperties.Name="Keep Lucia in the system tray" />
+          </Grid>
+        </Border>
+      </StackPanel>
+
+      <!-- About and updates -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section" Text="ABOUT AND UPDATES" />
+        <Border Classes="card" Padding="20,16">
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+            <StackPanel Spacing="3" VerticalAlignment="Center">
+              <TextBlock Classes="strong">
+                <Run Text="Lucia for Windows " />
+                <Run Text="{Binding Updates.Version}" Foreground="{DynamicResource Dust}" />
+              </TextBlock>
+              <TextBlock Classes="muted small" Text="{Binding Updates.Status}" TextWrapping="Wrap" />
+              <TextBlock Classes="muted small" Text="{Binding Updates.FeedUrl, StringFormat='Updates from {0}'}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Updates.FeedUrl}" />
+            </StackPanel>
+            <Panel Grid.Column="1" VerticalAlignment="Center">
+              <Button Theme="{StaticResource SecondaryButton}" Command="{Binding CheckForUpdatesCommand}"
+                      IsVisible="{Binding !Updates.IsReady}" IsEnabled="{Binding Updates.IsInstalled}" Content="Check now" />
+              <Button Theme="{StaticResource PrimaryButton}" Command="{Binding RestartToUpdateCommand}" IsVisible="{Binding Updates.IsReady}"
+                      Content="Restart to update" />
+            </Panel>
+          </Grid>
+        </Border>
+      </StackPanel>
+      <!-- Account -->
+      <StackPanel Spacing="10">
+        <TextBlock Classes="section" Text="ACCOUNT" />
+        <Border Classes="card" Padding="20,16">
+          <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+            <Border Width="40" Height="40" CornerRadius="9999" Background="{DynamicResource AmberSoft}">
+              <TextBlock Text="{Binding Owner.MemberInitial}" Foreground="{DynamicResource Amber}" FontWeight="SemiBold"
+                         FontFamily="{DynamicResource DisplayFont}" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+            </Border>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
+              <TextBlock Classes="strong" Text="{Binding Owner.MemberName}" />
+              <TextBlock Classes="muted small" Text="{Binding Owner.MemberDetail}" />
+              <TextBlock Classes="path" Text="{Binding Owner.Server}" />
+            </StackPanel>
+            <Button Grid.Column="2" Theme="{StaticResource SecondaryButton}" Command="{Binding Owner.SignOutCommand}" VerticalAlignment="Center"
+                    ToolTip.Tip="Forget this device's sign-in">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <c:LucideIcon Data="{StaticResource IconLogOut}" Width="15" Height="15" />
+                <TextBlock Text="Sign out" />
+              </StackPanel>
+            </Button>
+          </Grid>
+        </Border>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

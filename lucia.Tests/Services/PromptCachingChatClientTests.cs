@@ -1,5 +1,8 @@
 using lucia.Agents;
 using lucia.Agents.Integration;
+using lucia.Agents.Models;
+using lucia.Data.InMemory;
+using Microsoft.Agents.AI;
 using lucia.Agents.Services;
 using lucia.Tests.TestDoubles;
 using Microsoft.Extensions.AI;
@@ -124,5 +127,53 @@ public sealed class PromptCachingChatClientTests
         await client.GetResponseAsync([new ChatMessage(ChatRole.User, "is the vacuum cleaning?")], WithGetLiveContextTool());
 
         Assert.Empty(cache.CachedChatResponses);
+    }
+
+    private static (ChatClientAgent Agent, RecordingPromptCacheService Cache) MemberAgent(InMemoryMemoryStore memories, params ChatResponse[] replies)
+    {
+        var (client, cache) = BuildClient(new StubChatClient(replies.Select(reply => (Func<StubChatClient.InvocationContext, ChatResponse>)(_ => reply))));
+        var agent = new ChatClientAgent(client, new ChatClientAgentOptions
+        {
+            UseProvidedChatClientAsIs = true,
+            ChatOptions = new ChatOptions { Tools = [AIFunctionFactory.Create(() => "ok", "climate_agent", "Climate")] },
+            AIContextProviders = [new UserContextProvider(memories)],
+        });
+        return (agent, cache);
+    }
+
+    private static ChatResponse TurnOnOfficeAc() => new(
+    [
+        new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("call_1", "climate_agent",
+            new Dictionary<string, object?> { ["query"] = "Turn on the air conditioner in Zack's Office." })])
+    ]);
+
+    [Fact]
+    public async Task MemberWithSavedMemories_ADifferentRequestNeverReplaysAnotherRequestsCachedToolCall()
+    {
+        // The incident: "turn on the office AC" cached a climate_agent call. Every later request
+        // ended with the same personal-memory message, matched it at score 1.0, and turned the AC on.
+        var memories = new InMemoryMemoryStore();
+        await memories.StoreAsync("member:alex", "preferred_name", "Zack");
+        var (agent, _) = MemberAgent(memories, TurnOnOfficeAc(), new ChatResponse(new ChatMessage(ChatRole.Assistant, "Today is Tuesday.")));
+        using var scope = UserMemoryScope.Begin("member:alex");
+
+        await agent.RunAsync("User: can you turn on the office AC");
+        var reply = await agent.RunAsync("User: Use the shell on my desktop to tell me today's date");
+
+        Assert.DoesNotContain(reply.Messages.SelectMany(m => m.Contents), content => content is FunctionCallContent);
+        Assert.Equal("Today is Tuesday.", reply.Text);
+    }
+
+    [Fact]
+    public async Task MemberWithSavedMemories_CachesTheirRequestNotTheMemoryContext()
+    {
+        var memories = new InMemoryMemoryStore();
+        await memories.StoreAsync("member:alex", "preferred_name", "Zack");
+        var (agent, cache) = MemberAgent(memories, TurnOnOfficeAc());
+        using var scope = UserMemoryScope.Begin("member:alex");
+
+        await agent.RunAsync("User: can you turn on the office AC");
+
+        Assert.Equal("user: can you turn on the office ac", Assert.Single(cache.CachedChatResponses).Data.NormalizedPrompt);
     }
 }

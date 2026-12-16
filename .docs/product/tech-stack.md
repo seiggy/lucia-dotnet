@@ -49,6 +49,14 @@
 - **Dynamic Agents:** MCP tools are assigned to agent definitions and resolved at runtime via `IMcpToolRegistry`
 - **Python stdio tools:** AgentHost container variants include uv/uvx 0.12.16 from the digest-pinned multi-architecture Astral image. Cache, tools, and managed Python use writable `/tmp/uv-*` directories created by the runtime user. No installer script runs during image builds.
 
+### Code Sandbox
+- **Runtime:** Hyperlight micro-VMs through `Hyperlight.HyperlightSandbox.Api`, `.PInvoke`, and `.Guest.Python` 0.10.0 (preview). Python runs as a WASI guest with no host files and network limited to each member's admin-set domain list.
+- **Hosts:** native builds exist for linux-x64 (KVM or MSHV), win-x64 (Windows Hypervisor Platform), and osx-arm64. There's no linux-arm64 build, so the Jetson appliance reports the server sandbox as unavailable; x64 servers offer it as the `RunPython` tool.
+
+### Chat Attachments
+- **Documents:** `PdfPig` 0.1.16 reads PDF text and `DocumentFormat.OpenXml` 3.5.1 reads Word, Excel, and PowerPoint text for files members attach in the member app. Both are pure managed code, so they run on the Jetson without native dependencies.
+- **Rationale:** the default code-execution path for members an administrator hasn't allowed to run code directly on their devices. See `specs/009-device-extensions/design.md`.
+
 ## Frontend Stack
 
 ### Home Assistant Plugin
@@ -79,7 +87,7 @@
 
 ### Cloud-Native Framework
 - **Platform:** .NET Aspire
-- **Version:** 13.6.5 for the AppHost SDK and stable integrations. The Azure OpenAI client integration uses 13.6.5-preview.1.26559.7, and Azure AI Foundry hosting remains on its latest release, 13.1.3-preview.1.26166.8.
+- **Version:** The AppHost uses `Microsoft.NET.Sdk` with Aspire hosting packages 17.0.0. Aspire.Hosting.Testing uses 13.6.5, the Azure OpenAI client integration uses 13.6.5-preview.1.26559.7, and Azure AI Foundry hosting uses 13.1.3-preview.1.26166.8.
 - **Features:** Service discovery, resilience, observability
 
 ### Observability

@@ -288,8 +288,7 @@ public sealed class ApplianceUpdateServiceTests
                 await using var stream = new NetworkStream(
                     accepted,
                     ownsSocket: false);
-                var requestBuffer = new byte[4096];
-                _ = await stream.ReadAsync(requestBuffer);
+                _ = await HttpTestRequests.ReadAsync(stream);
 
                 var body =
                     """
@@ -433,8 +432,7 @@ public sealed class ApplianceUpdateServiceTests
                 await using var stream = new NetworkStream(
                     accepted,
                     ownsSocket: false);
-                var requestBuffer = new byte[4096];
-                _ = await stream.ReadAsync(requestBuffer);
+                _ = await HttpTestRequests.ReadAsync(stream);
 
                 const string Body =
                     """

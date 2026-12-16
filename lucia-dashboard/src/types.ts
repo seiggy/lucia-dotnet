@@ -286,6 +286,13 @@ export interface ModelProvider {
   inputCostPerMillionTokensUsd?: number | null;
   /** Estimated USD price per million output tokens; null or absent is free. */
   outputCostPerMillionTokensUsd?: number | null;
+  /** The model's context window in tokens; sizes context compaction and the member app's context meter. */
+  contextWindowTokens?: number | null;
+  /** The most tokens the model writes in one response. */
+  maxOutputTokens?: number | null;
+  /** The model accepts a reasoning effort, so members can pick how hard it thinks. */
+  supportsReasoning?: boolean;
+  supportsVision?: boolean;
   createdAt: string;
   updatedAt: string;
 }

@@ -85,6 +85,9 @@ blank to use Ethernet only. Listing a network does not add support for its
 authentication method; provisioning currently creates a WPA-PSK profile.
 The installer checks the connection during provisioning and restores the setup
 access point afterward.
+The installed system turns off Wi-Fi power save
+(`/etc/NetworkManager/conf.d/lucia-wifi-powersave.conf`), which otherwise
+throttles the Jetson's throughput.
 Before testing home Wi-Fi, the installer waits for the owner to save and
 acknowledge the Dashboard key. The same gate applies when provisioning resumes.
 

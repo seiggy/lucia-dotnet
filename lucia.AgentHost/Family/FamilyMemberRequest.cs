@@ -12,4 +12,6 @@ public sealed record FamilyMemberRequest(
     int? BirthYear,
     bool? IsActive,
     DateTime? AccessExpiresAt,
-    bool? UseAssistantHarness = null);
+    bool? UseAssistantHarness = null,
+    bool? AllowHostCodeExecution = null,
+    List<string>? SandboxAllowedDomains = null);

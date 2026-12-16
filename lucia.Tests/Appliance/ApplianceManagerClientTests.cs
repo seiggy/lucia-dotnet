@@ -27,8 +27,7 @@ public sealed class ApplianceManagerClientTests
                 await using var stream = new NetworkStream(
                     accepted,
                     ownsSocket: false);
-                var requestBuffer = new byte[4096];
-                _ = await stream.ReadAsync(requestBuffer);
+                _ = await HttpTestRequests.ReadAsync(stream);
 
                 const string Body =
                     """
@@ -78,8 +77,7 @@ public sealed class ApplianceManagerClientTests
                 await using var stream = new NetworkStream(
                     accepted,
                     ownsSocket: false);
-                var requestBuffer = new byte[4096];
-                _ = await stream.ReadAsync(requestBuffer);
+                _ = await HttpTestRequests.ReadAsync(stream);
 
                 const string Body =
                     """
@@ -132,9 +130,7 @@ public sealed class ApplianceManagerClientTests
             {
                 using var accepted = await listener.AcceptAsync();
                 await using var stream = new NetworkStream(accepted, ownsSocket: false);
-                var requestBuffer = new byte[4096];
-                var count = await stream.ReadAsync(requestBuffer);
-                requestText = Encoding.UTF8.GetString(requestBuffer, 0, count);
+                requestText = await HttpTestRequests.ReadAsync(stream);
                 const string Body =
                     """{"action":"apply","channel":"lucia","status":"queued","tag":"v1.3.0","message":null}""";
                 var response = Encoding.UTF8.GetBytes(

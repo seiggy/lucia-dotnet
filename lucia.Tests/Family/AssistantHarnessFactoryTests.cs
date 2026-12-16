@@ -30,6 +30,60 @@ public sealed class AssistantHarnessFactoryTests
         ]));
 
     [Fact]
+    public async Task Coordinator_CompactsOldToolResults_SoALongRunStaysInsideTheModelsWindow()
+    {
+        var huge = string.Concat(Enumerable.Repeat("the quick brown fox jumps over the lazy dog ", 1_000));
+        var lookup = AIFunctionFactory.Create(() => huge, "ReadLog", "Reads the log.");
+        using var coordinator = new StubChatClient([
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("call-1", "ReadLog")])),
+            _ => new ChatResponse(new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("call-2", "ReadLog")])),
+            Text("done"),
+        ]);
+        var harness = AssistantHarnessFactory.Create(
+            coordinator, [], [], NullLoggerFactory.Instance, serverTools: [lookup], contextWindowTokens: 16_000, maxOutputTokens: 1_000);
+
+        await harness.RunAsync("check the log twice");
+
+        var last = string.Concat(coordinator.CapturedMessages[^1].SelectMany(m => m.Contents).Select(c => c switch
+        {
+            FunctionResultContent r => r.Result?.ToString(),
+            TextContent t => t.Text,
+            _ => null,
+        }));
+        Assert.True(last.Length < 2 * huge.Length, $"The last call still carried {last.Length} characters of tool output.");
+        Assert.Contains(coordinator.CapturedMessages[^1], m => m.Role == ChatRole.User && m.Text.Contains("check the log twice"));
+    }
+
+    [Fact]
+    public async Task Coordinator_IsToldWhichShellTheDeviceUses()
+    {
+        using var coordinator = new StubChatClient([Text("done")]);
+        var shellTool = new DeviceToolFunction(new DeviceToolDeclaration(
+            "RunShellCommand", "Runs a command.", System.Text.Json.JsonDocument.Parse("""{"type":"object"}""").RootElement.Clone()));
+        var harness = AssistantHarnessFactory.Create(coordinator, [], [], NullLoggerFactory.Instance, [shellTool], deviceShell: "Git Bash (bash)");
+
+        await harness.RunAsync("list my downloads");
+
+        var prompt = string.Join('\n', coordinator.CapturedMessages[0].Select(m => m.Text).Append(coordinator.CapturedOptions[0]?.Instructions));
+        Assert.Contains("Git Bash (bash)", prompt);
+    }
+
+    [Fact]
+    public async Task Coordinator_FollowsTheMembersCustomAgent_AfterLuciasOwnRules()
+    {
+        using var coordinator = new StubChatClient([Text("done")]);
+        var harness = AssistantHarnessFactory.Create(coordinator, [], [], NullLoggerFactory.Instance,
+            agent: new HarnessAgentProfile("Chef", "Answer as a terse French chef. Always give metric units."));
+
+        await harness.RunAsync("how long do I boil an egg?");
+
+        var instructions = coordinator.CapturedOptions[0]?.Instructions ?? string.Empty;
+        Assert.Contains("Answer as a terse French chef", instructions);
+        Assert.Contains("Chef", instructions);
+        Assert.True(instructions.IndexOf("Answer as a terse French chef", StringComparison.Ordinal) > instructions.IndexOf("Lucia", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task Coordinator_OffersOnlyLuciaCapabilities()
     {
         using var coordinator = new StubChatClient([Text("done")]);

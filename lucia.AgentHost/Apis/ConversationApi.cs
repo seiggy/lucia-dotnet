@@ -46,6 +46,9 @@ public static partial class ConversationApi
         endpoints.MapPost("/api/me/conversation/runs/{runId}/results", PostDeviceResultAsync)
             .RequireAuthorization(LuciaAuthorization.MemberPolicy)
             .WithTags("Family Member");
+        endpoints.MapPost("/api/me/conversation/runs/{runId}/consent", PostConsentAnswerAsync)
+            .RequireAuthorization(LuciaAuthorization.MemberPolicy)
+            .WithTags("Family Member");
         endpoints.MapDelete("/api/me/conversation/runs/{runId}", (string runId, HttpContext httpContext, [FromServices] DeviceRunRegistry runs) =>
             {
                 if (runs.Get(runId, MemberIdOf(httpContext)) is not { } handle)
@@ -61,10 +64,17 @@ public static partial class ConversationApi
         return endpoints;
     }
 
-    private const int MaxDeviceTools = 32;
 
-    [GeneratedRegex("^[A-Za-z][A-Za-z0-9_]{0,63}$")]
-    private static partial Regex DeviceToolName();
+    internal static Microsoft.Extensions.AI.ReasoningEffort? ParseReasoning(string? value) => value?.ToLowerInvariant() switch
+    {
+        "none" => Microsoft.Extensions.AI.ReasoningEffort.None,
+        "low" => Microsoft.Extensions.AI.ReasoningEffort.Low,
+        "medium" => Microsoft.Extensions.AI.ReasoningEffort.Medium,
+        "high" => Microsoft.Extensions.AI.ReasoningEffort.High,
+        "extra-high" or "xhigh" => Microsoft.Extensions.AI.ReasoningEffort.ExtraHigh,
+        _ => null,
+    };
+
 
     private static string MemberIdOf(HttpContext httpContext) => httpContext.User.FindFirst(LuciaClaims.MemberId)!.Value;
 
@@ -98,9 +108,54 @@ public static partial class ConversationApi
         await WriteDeviceStepAsync(httpContext, runs, handle, ct).ConfigureAwait(false);
     }
 
+    // The member answers, on the device they're using, another device's request to run a call.
+    private static async Task PostConsentAnswerAsync(
+        string runId,
+        [FromBody] DeviceConsentAnswer answer,
+        HttpContext httpContext,
+        [FromServices] DeviceRunRegistry runs,
+        [FromServices] DeviceLinkRegistry links,
+        CancellationToken ct)
+    {
+        if (runs.Get(runId, MemberIdOf(httpContext)) is not { } handle)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+            await httpContext.Response.WriteAsJsonAsync(new { error = "That run has ended. Ask again." }, ct).ConfigureAwait(false);
+            return;
+        }
+        if (handle.Run.AnswerConsent(answer.CallId, answer.Allow) is not { } call)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status409Conflict;
+            await httpContext.Response.WriteAsJsonAsync(new { error = "That call isn't waiting for an answer." }, ct).ConfigureAwait(false);
+            return;
+        }
+
+        links.Publish(handle.Run.MemberId, call.DeviceId, DeviceLinkEvent.ForConsent(handle.Run.Id, call.CallId, answer.Allow));
+        await WriteDeviceStepAsync(httpContext, runs, handle, ct).ConfigureAwait(false);
+    }
+
     private static async Task WriteDeviceStepAsync(HttpContext httpContext, DeviceRunRegistry runs, DeviceRunHandle handle, CancellationToken ct)
     {
         var step = await runs.NextStepAsync(handle, ct).ConfigureAwait(false);
+        if (step.Prompt is { IsConsent: true } consent)
+        {
+            var device = httpContext.RequestServices.GetRequiredService<DeviceLinkRegistry>().Find(handle.Run.MemberId, consent.Call.DeviceId);
+            await httpContext.Response.WriteAsJsonAsync(new
+            {
+                type = "consent",
+                runId = handle.Run.Id,
+                consent = new
+                {
+                    callId = consent.Call.CallId,
+                    name = consent.Call.Name,
+                    arguments = consent.Call.Arguments,
+                    deviceId = consent.Call.DeviceId,
+                    deviceName = device?.Name ?? consent.Call.DeviceId,
+                    action = consent.ConsentAction,
+                },
+            }, ct).ConfigureAwait(false);
+            return;
+        }
         if (step.Call is { } call)
         {
             await httpContext.Response.WriteAsJsonAsync(new
@@ -142,24 +197,67 @@ public static partial class ConversationApi
         var memberId = httpContext.User.FindFirst(LuciaClaims.MemberId)?.Value;
         // The member's model choice flows with the request (and into a device run); the model
         // client applies it only if their controls allow that provider.
-        using var modelChoice = isMemberApp && request.ModelProviderId is { Length: > 0 } chosen
-            ? MemberModelSelection.Begin(chosen)
+        var reasoning = isMemberApp ? ParseReasoning(request.ReasoningEffort) : null;
+        using var modelChoice = isMemberApp && (request.ModelProviderId is { Length: > 0 } || reasoning is not null)
+            ? MemberModelSelection.Begin(request.ModelProviderId is { Length: > 0 } chosen ? chosen : null, reasoning)
             : null;
-        if (isMemberApp && memberId is not null && request.Device is { Tools.Count: > 0 } device)
+        // Attachments must be the member's own and still kept; a bad id fails the message rather than dropping a file silently.
+        if (isMemberApp && memberId is not null && request.Attachments.Count > 0
+            && (serviceProvider.GetService<lucia.AgentHost.Attachments.AttachmentStore>() is not { } attachmentStore
+                || request.Attachments.Count > attachmentStore.Options.MaxPerMessage
+                || request.Attachments.Any(id => attachmentStore.Find(memberId, id) is null)))
         {
-            if (device.Tools.Count > MaxDeviceTools || device.Tools.Any(tool => !DeviceToolName().IsMatch(tool.Name)))
+            httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await httpContext.Response.WriteAsJsonAsync(new { error = "An attachment is missing, expired, or over the limit per message. Attach it again." }, ct).ConfigureAwait(false);
+            return;
+        }
+        var links = serviceProvider.GetRequiredService<DeviceLinkRegistry>();
+        // Another of the member's devices, chosen in the app, lends its tools to this request.
+        var target = isMemberApp && memberId is not null && request.Device is { TargetDeviceId: { Length: > 0 } targetId } requester
+            && targetId != requester.Id && links.Find(memberId, targetId) is { } linked && links.IsOnline(linked)
+            ? linked
+            : null;
+        if (isMemberApp && memberId is not null && request.Device is { } device && (device.Tools.Count > 0 || target is { Tools.Count: > 0 }))
+        {
+            if (!DeviceToolRules.AreValid(device.Tools))
             {
                 httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
-                await httpContext.Response.WriteAsJsonAsync(
-                    new { error = $"Send at most {MaxDeviceTools} device tools, named with letters, digits, and underscores." }, ct).ConfigureAwait(false);
+                await httpContext.Response.WriteAsJsonAsync(new { error = DeviceToolRules.Problem }, ct).ConfigureAwait(false);
                 return;
             }
 
             var runs = serviceProvider.GetRequiredService<DeviceRunRegistry>();
             var memberRequest = MemberAppRequest.ForMember(request, memberId);
-            var handle = runs.Start(
-                new DeviceRun(memberId, device.Id, device.Tools),
-                runCt => processor.ProcessAsync(memberRequest, runCt));
+            var remote = target?.Tools ?? [];
+            var remoteNames = remote.Select(tool => tool.Name).ToHashSet(StringComparer.Ordinal);
+            // The chosen device wins a name both offer; the model sees which device each tool runs on.
+            IReadOnlyList<DeviceToolDeclaration> offered =
+            [
+                .. device.Tools.Where(tool => !remoteNames.Contains(tool.Name)),
+                .. remote.Select(tool => tool with { Description = $"Runs on {target!.Name} ({target.Platform}). {tool.Description}" }),
+            ];
+            // Tools that run code directly on a device are dropped unless an administrator allowed them.
+            var member = await serviceProvider.GetRequiredService<lucia.Agents.Abstractions.IFamilyMemberStore>().GetAsync(memberId, ct).ConfigureAwait(false);
+            var tools = member is not null && HostCodeExecution.IsAllowed(member)
+                ? offered
+                : [.. offered.Where(tool => !HostCodeExecution.IsHostCodeTool(tool.Name))];
+            var shell = !tools.Any(t => t.Name == "RunShellCommand") ? null : remoteNames.Contains("RunShellCommand") ? target!.Shell : device.Shell;
+            var from = device.Name ?? links.Find(memberId, device.Id)?.Name ?? device.Id;
+            var conversationId = request.Context.ConversationId;
+            DeviceRun? run = null;
+            run = new DeviceRun(memberId, device.Id, tools)
+            {
+                Shell = shell,
+                RemoteTools = remoteNames.ToDictionary(name => name, _ => target!.Id, StringComparer.Ordinal),
+                Dispatch = (deviceId, call) => links.Publish(memberId, deviceId, DeviceLinkEvent.ForCall(run!.Id, call, from, conversationId)),
+                PageOpened = (chat, url) => serviceProvider.GetRequiredService<lucia.AgentHost.DeviceTools.ConversationPages>().Remember(memberId, chat, url),
+            };
+            var handle = runs.Start(run, async runCt =>
+            {
+                var processed = await processor.ProcessAsync(memberRequest, runCt).ConfigureAwait(false);
+                ShareSession(links, memberId, processed.ConversationId, device.Id, target?.Id ?? device.Id);
+                return processed;
+            });
             await WriteDeviceStepAsync(httpContext, runs, handle, ct).ConfigureAwait(false);
             return;
         }
@@ -175,6 +273,10 @@ public static partial class ConversationApi
                 },
             };
         var result = await processor.ProcessAsync(request, ct).ConfigureAwait(false);
+        if (isMemberApp && memberId is not null && request.Device?.Id is { } requesterId)
+        {
+            ShareSession(links, memberId, result.ConversationId, requesterId, requesterId);
+        }
 
         switch (result.Kind)
         {
@@ -189,6 +291,17 @@ public static partial class ConversationApi
                     httpContext, result, serviceProvider, ct).ConfigureAwait(false);
                 break;
         }
+    }
+
+    // The member's other devices refresh the chat, and it remembers where its tools run.
+    private static void ShareSession(DeviceLinkRegistry links, string memberId, string? conversationId, string requesterId, string homeId)
+    {
+        if (conversationId is null)
+        {
+            return;
+        }
+        links.SetHome(memberId, conversationId, homeId);
+        links.PublishSession(memberId, conversationId, exceptDeviceId: requesterId);
     }
 
     private static IResult GetCommandPatternsAsync(

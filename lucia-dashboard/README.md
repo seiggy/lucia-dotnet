@@ -206,6 +206,8 @@ web dashboard stays an administration portal; family members use their own apps.
 - **Devices & sign-in:** create a one-time QR pairing code for a member's phone
   or tablet, link an enrolled voice profile, link a single sign-on account, and
   remove any of them. Removing a device key stops that device immediately.
+  When the server hosts a Windows app release, the **Pair a device** section
+  also links its installer (see `docs/member-app-api.md`).
 - **Usage:** today's and this month's estimated spending against the limits,
   with the latest model calls.
 

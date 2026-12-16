@@ -84,6 +84,42 @@ public sealed class MemberModelChatClientTests : IDisposable
     }
 
     [Fact]
+    public async Task Usage_RecordsWhichAgentAndConversationItCameFrom()
+    {
+        using var inner = Responding("hi");
+        var client = Create(inner, Provider("cloud", 2m, 8m));
+
+        using (MemberActionScope.Begin(Member(), _broker, conversationId: "chat-1"))
+        using (UsageAgentScope.Begin("light-agent"))
+        {
+            await client.GetResponseAsync("hello");
+        }
+
+        var record = Assert.Single(await _usage.ListRecentAsync("kid", 10));
+        Assert.Equal("light-agent", record.AgentId);
+        Assert.Equal("chat-1", record.ConversationId);
+    }
+
+    [Theory]
+    [InlineData(true, ReasoningEffort.High)]
+    [InlineData(false, null)]
+    public async Task ReasoningLevel_AppliesOnlyToModelsThatSupportIt(bool supportsReasoning, ReasoningEffort? expected)
+    {
+        using var inner = Responding("hi");
+        var provider = Provider("cloud");
+        provider.SupportsReasoning = supportsReasoning;
+        var client = Create(inner, provider);
+
+        using (MemberActionScope.Begin(Member(), _broker))
+        using (MemberModelSelection.Begin(providerId: null, ReasoningEffort.High))
+        {
+            await client.GetResponseAsync("hello");
+        }
+
+        Assert.Equal(expected, inner.CapturedOptions[0]?.Reasoning?.Effort);
+    }
+
+    [Fact]
     public async Task PreferredProvider_HandlesTheCallInsteadOfTheAgentsModel()
     {
         using var cloud = Responding("from cloud");

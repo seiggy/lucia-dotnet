@@ -89,11 +89,8 @@ else if (useSqlite)
 
 builder.Configuration.AddDeploymentConfigurationOverrides(args);
 
-builder.Services.Configure<ForwardedHeadersOptions>(options =>
-{
-    options.ForwardedHeaders =
-        ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
-});
+builder.AddLuciaReverseProxy();
+builder.Services.AddLuciaAttachments(builder.Configuration);
 
 // Add services to the container.
 // Chat and embedding clients are resolved at runtime from the Model Provider system
@@ -208,6 +205,9 @@ foreach (var plugin in luciaPlugins)
 
 // Wyoming voice protocol server (Phase 1)
 builder.AddWyomingServer();
+builder.Services.AddSingleton<lucia.AgentHost.Meetings.MeetingVad>();
+builder.Services.AddSingleton<lucia.AgentHost.Meetings.MeetingNotesWriter>();
+builder.Services.AddSingleton<lucia.AgentHost.Meetings.MeetingTranscriptService>();
 
 // Trace capture services
 builder.Services.Configure<TraceCaptureOptions>(
@@ -249,6 +249,9 @@ if (useSqlite)
 }
 builder.Services.AddSingleton<StickySpeakerStore>();
 builder.Services.AddSingleton<ConversationCommandProcessor>();
+builder.Services.AddSingleton(sp => ActivatorUtilities.CreateInstance<lucia.AgentHost.Automations.AutomationRunner>(sp,
+    (Func<lucia.AgentHost.Conversation.Models.ConversationRequest, CancellationToken, Task<ProcessingResult>>)((request, ct) => sp.GetRequiredService<ConversationCommandProcessor>().ProcessAsync(request, ct))));
+builder.Services.AddHostedService<lucia.AgentHost.Automations.AutomationScheduler>();
 if (builder.Services.Any(service => service.ServiceType == typeof(lucia.Wyoming.Diarization.VoiceOnboardingService)))
 {
     builder.Services.AddSingleton<VoiceOnboardingWorkflow>();
@@ -352,6 +355,9 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// First, so everything after sees the public scheme, host, and client address.
+app.UseLuciaReverseProxy();
+
 // When using SQLite, run schema migrations before any data access (seed, config load, etc.)
 if (useSqlite)
 {
@@ -388,7 +394,6 @@ app.MapOpenApi()
 
 app.MapScalarApiReference();
 
-app.UseForwardedHeaders();
 app.UseAntiforgery();
 app.UseCors("Dashboard");
 app.UseStaticFiles();
@@ -396,6 +401,7 @@ app.UseStaticFiles();
 // Onboarding: redirect to /setup if first-run
 app.UseMiddleware<OnboardingMiddleware>();
 
+app.UseWebSockets();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
@@ -418,6 +424,12 @@ app.MapPairingApi(isInstalledAppliance);
 app.MapFamilyApi(isInstalledAppliance);
 app.MapOidcSettingsApi(isInstalledAppliance);
 app.MapMeApi();
+app.MapDeviceLinkApi();
+app.MapAttachmentsApi();
+app.MapCustomAgentsApi();
+app.MapAutomationsApi();
+app.MapMeetingsApi();
+app.MapMemberAppApi();
 app.MapSetupApi();
 app.MapApiKeyManagementApi(isInstalledAppliance);
 app.MapAgentRegistryApiV1();

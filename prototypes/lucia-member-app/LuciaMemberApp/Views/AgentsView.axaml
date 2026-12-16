@@ -1,0 +1,123 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:m="using:LuciaMemberApp.Models"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             x:Class="LuciaMemberApp.Views.AgentsView"
+             x:DataType="vm:AgentsViewModel">
+  <ScrollViewer>
+    <StackPanel Spacing="16" MaxWidth="820" HorizontalAlignment="Stretch" Margin="0,0,12,24">
+      <Button Theme="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Command="{Binding NewCommand}" IsVisible="{Binding !IsEditing}">
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <c:LucideIcon Data="{StaticResource IconPlus}" Width="16" Height="16" />
+          <TextBlock Text="New agent" />
+        </StackPanel>
+      </Button>
+
+      <!-- Editor -->
+      <Border Classes="card" IsVisible="{Binding IsEditing}" Padding="24,20">
+        <StackPanel Spacing="16">
+          <TextBlock Classes="h2" Text="{Binding EditorTitle}" />
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="Name" />
+            <TextBox Text="{Binding Name}" MaxLength="60" PlaceholderText="Trip planner" AutomationProperties.Name="Agent name" />
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <TextBlock Classes="label" Text="What it's for (optional)" />
+            <TextBox Text="{Binding Summary}" MaxLength="200" PlaceholderText="Plans weekend trips around the family's calendar" AutomationProperties.Name="What the agent is for" />
+          </StackPanel>
+          <StackPanel Spacing="6">
+            <Grid ColumnDefinitions="*,Auto">
+              <TextBlock Classes="label" Text="Instructions" />
+              <TextBlock Grid.Column="1" Classes="muted small" Text="{Binding InstructionsCount}" />
+            </Grid>
+            <TextBox Text="{Binding Instructions}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="180" MaxHeight="420" MaxLength="8000"
+                     PlaceholderText="How this agent should think, talk and work. For example: Keep answers short. Always check the weather before suggesting anything outdoors."
+                     AutomationProperties.Name="Agent instructions" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="Lucia adds these to its own instructions. They can't turn on anything your permissions don't allow." />
+          </StackPanel>
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+            <StackPanel Spacing="6">
+              <TextBlock Classes="label" Text="Model" />
+              <ComboBox ItemsSource="{Binding ModelChoices}" SelectedItem="{Binding Model}" HorizontalAlignment="Stretch" AutomationProperties.Name="Agent model">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:ModelOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="6" IsVisible="{Binding ShowReasoning}">
+              <TextBlock Classes="label" Text="Reasoning" />
+              <ComboBox ItemsSource="{Binding ReasoningChoices}" SelectedItem="{Binding Reasoning}" HorizontalAlignment="Stretch" AutomationProperties.Name="Agent reasoning">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:ReasoningOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </StackPanel>
+          </Grid>
+          <CheckBox IsChecked="{Binding Shared}">
+            <StackPanel Spacing="2">
+              <TextBlock Text="Share with the family" Foreground="{DynamicResource Light}" />
+              <TextBlock Classes="muted small" TextWrapping="Wrap" Text="Everyone in the family can start chats with it. Only you can change it." />
+            </StackPanel>
+          </CheckBox>
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <Button Theme="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" Content="Save agent" />
+            <Button Theme="{StaticResource GhostButton}" Command="{Binding CancelCommand}" Content="Cancel" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <StackPanel IsVisible="{Binding IsEmpty}" Spacing="8" HorizontalAlignment="Center" MaxWidth="460" Margin="0,48,0,0">
+        <c:LucideIcon Data="{StaticResource IconBot}" Width="28" Height="28" Foreground="{DynamicResource Dust}" HorizontalAlignment="Center" />
+        <TextBlock Classes="strong" Text="No agents yet" HorizontalAlignment="Center" />
+        <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap"
+                   Text="An agent is a set of instructions you reuse: a meal planner, a homework coach, a terse ops assistant. Shared ones from your family show up here too." />
+      </StackPanel>
+
+      <ItemsControl ItemsSource="{Binding Items}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:AgentRowViewModel">
+            <Border Classes="card" Padding="18,14">
+              <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource Basalt}" VerticalAlignment="Top">
+                  <c:LucideIcon Data="{StaticResource IconBot}" Width="18" Height="18" Foreground="{DynamicResource Amber}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="3">
+                  <TextBlock Classes="strong" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="secondary" Text="{Binding Description}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" />
+                  <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2,0,0">
+                    <c:LucideIcon Data="{StaticResource IconUsers}" Width="12" Height="12" Foreground="{DynamicResource Dust}" IsVisible="{Binding Agent.Shared}" />
+                    <TextBlock Classes="muted small" Text="{Binding Owner}" />
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                  <Button Theme="{StaticResource SecondaryButton}" Command="{Binding $parent[ItemsControl].((vm:AgentsViewModel)DataContext).ChatCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Name, StringFormat='Start a chat with {0}'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <c:LucideIcon Data="{StaticResource IconChat}" Width="15" Height="15" />
+                      <TextBlock Text="Chat" />
+                    </StackPanel>
+                  </Button>
+                  <Button Theme="{StaticResource GhostButton}" IsVisible="{Binding IsMine}" ToolTip.Tip="Edit"
+                          Command="{Binding $parent[ItemsControl].((vm:AgentsViewModel)DataContext).EditCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Name, StringFormat='Edit {0}'}">
+                    <c:LucideIcon Data="{StaticResource IconPencil}" Width="16" Height="16" />
+                  </Button>
+                  <Button Theme="{StaticResource GhostButton}" IsVisible="{Binding IsMine}" ToolTip.Tip="Delete"
+                          Command="{Binding $parent[ItemsControl].((vm:AgentsViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Name, StringFormat='Delete {0}'}">
+                    <c:LucideIcon Data="{StaticResource IconTrash}" Width="16" Height="16" />
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -13,5 +13,8 @@ public sealed class DeviceToolCall(string name, JsonElement arguments)
 
     public JsonElement Arguments { get; } = arguments;
 
+    /// <summary>The device that runs the call: the requesting device, or another of the member's devices.</summary>
+    public string DeviceId { get; init; } = string.Empty;
+
     internal TaskCompletionSource<DeviceToolResult> Result { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 }

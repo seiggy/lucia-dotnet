@@ -1,0 +1,68 @@
+using System.Text.Json;
+using lucia.Agents.Providers;
+using lucia.Tests.TestDoubles;
+using Microsoft.Extensions.AI;
+
+namespace lucia.Tests.Providers;
+
+/// <summary>
+/// Some local models write a tool call as text when the server's parser misses it. Calls to an
+/// offered tool become real calls, so they run through the normal broker path instead of reaching the chat.
+/// </summary>
+public sealed class LeakedToolCallChatClientTests
+{
+    private static readonly AIFunction Shell = AIFunctionFactory.Create((string command, int timeoutSeconds) => "", "RunShellCommand");
+
+    private static ChatOptions Tools() => new() { Tools = [Shell] };
+
+    private static async Task<ChatResponse> ReplyAsync(string text, ChatOptions? options)
+    {
+        using var inner = new StubChatClient([_ => new ChatResponse(new ChatMessage(ChatRole.Assistant, text))]);
+        using var client = new LeakedToolCallChatClient(inner);
+        return await client.GetResponseAsync("go", options);
+    }
+
+    [Fact]
+    public async Task AQwenStyleCallToAnOfferedTool_BecomesARealCall()
+    {
+        var response = await ReplyAsync("""
+            I'll check that now.
+            <tool_call>
+            <function=RunShellCommand>
+            <parameter=command>
+            $r = Invoke-WebRequest "https://example.com?q=a&b=2"
+            </parameter>
+            <parameter=timeoutSeconds>
+            60
+            </parameter>
+            </function>
+            </tool_call>
+            """, Tools());
+
+        var call = Assert.Single(response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>());
+        Assert.Equal("RunShellCommand", call.Name);
+        Assert.Equal("$r = Invoke-WebRequest \"https://example.com?q=a&b=2\"", call.Arguments!["command"]?.ToString());
+        Assert.Equal(60, ((JsonElement)call.Arguments["timeoutSeconds"]!).GetInt32());
+        Assert.Equal("I'll check that now.", response.Text.Trim());
+        Assert.DoesNotContain("<tool_call>", response.Text);
+        Assert.Equal(ChatFinishReason.ToolCalls, response.FinishReason);
+    }
+
+    [Fact]
+    public async Task AJsonStyleCall_BecomesARealCall()
+    {
+        var response = await ReplyAsync("""<tool_call>{"name":"RunShellCommand","arguments":{"command":"Get-Date","timeoutSeconds":5}}</tool_call>""", Tools());
+
+        var call = Assert.Single(response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>());
+        Assert.Equal("Get-Date", call.Arguments!["command"]?.ToString());
+    }
+
+    [Fact]
+    public async Task CallsToToolsNotOffered_AndRepliesWithoutTools_AreLeftAlone()
+    {
+        const string Text = "<tool_call>\n<function=DeleteEverything>\n</function>\n</tool_call>";
+
+        Assert.Empty((await ReplyAsync(Text, Tools())).Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>());
+        Assert.Equal(Text, (await ReplyAsync(Text, null)).Text);
+    }
+}

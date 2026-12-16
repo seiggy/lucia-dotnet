@@ -86,6 +86,46 @@ public sealed class ActionBrokerTests : IDisposable
     }
 
     [Fact]
+    public async Task Automation_RunsReadOnlyAndPreApprovedTools_HoldsTheRest_AndBlockedIsAlwaysDenied()
+    {
+        using var automation = AutomationPolicyScope.Begin("Morning check", allowed: ["light-agent", "SetClimateTemperature"], blocked: ["UnlockDoor", "GetCameraSnapshot"]);
+
+        Assert.True(ActionBroker.RequiresMediation(_parent));
+        Assert.Equal(BrokerOutcomeKind.Proceed, (await _broker.AuthorizeToolAsync(_parent, "climate-agent", "GetClimateStateAsync", Args(20))).Kind);
+        Assert.Equal(BrokerOutcomeKind.Proceed, (await _broker.AuthorizeToolAsync(_parent, "climate-agent", "SetClimateTemperatureAsync", Args(20))).Kind);
+        Assert.Equal(BrokerOutcomeKind.Proceed, (await _broker.AuthorizeToolAsync(_parent, "light-agent", "ControlLightsAsync", Args(20))).Kind);
+
+        var held = await _broker.AuthorizeToolAsync(_parent, "climate-agent", "SetHvacMode", Args(20));
+        Assert.Equal(BrokerOutcomeKind.Denied, held.Kind);
+        Assert.Contains("not pre-approved", held.Message);
+        Assert.Equal(BrokerOutcomeKind.Denied, (await _broker.AuthorizeToolAsync(_parent, "lock-agent", "UnlockDoor", Args(20))).Kind);
+        Assert.Equal(BrokerOutcomeKind.Denied, (await _broker.AuthorizeToolAsync(_parent, "camera-agent", "GetCameraSnapshot", Args(20))).Kind);
+        Assert.Equal(["SetHvacMode", "UnlockDoor", "GetCameraSnapshot"], automation.Refused);
+    }
+
+    [Fact]
+    public async Task Automation_PreApprovalNeverOverridesTheFamilyRules()
+    {
+        using var automation = AutomationPolicyScope.Begin("Kid's lights", allowed: ["UnlockDoor"], blocked: []);
+
+        Assert.Equal(BrokerOutcomeKind.Denied, (await _broker.AuthorizeToolAsync(_child, "lock-agent", "UnlockDoor", Args(20))).Kind);
+    }
+
+    [Fact]
+    public void Automation_OpensOnlyItsSites_IncludingTheirSubdomains()
+    {
+        using var automation = AutomationPolicyScope.Begin("Prices", allowed: [], blocked: [], sites: ["example.com"]);
+
+        Assert.Null(automation.SiteRefusal("https://example.com/deals"));
+        Assert.Null(automation.SiteRefusal("https://shop.example.com"));
+        Assert.NotNull(automation.SiteRefusal("https://example.com.evil.net"));
+        Assert.NotNull(automation.SiteRefusal("https://other.org"));
+        Assert.NotNull(automation.SiteRefusal("not a url"));
+        using var unlimited = AutomationPolicyScope.Begin("Lights", allowed: [], blocked: []);
+        Assert.Null(unlimited.SiteRefusal("https://other.org"));
+    }
+
+    [Fact]
     public void RequiresMediation_OnlyForRestrictedRolesOrNonAllowRules()
     {
         Assert.False(ActionBroker.RequiresMediation(_parent));

@@ -35,8 +35,8 @@ public sealed partial class MemberModelChatClient(
             return await target.GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
         }
 
-        var response = await base.GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
-        await RecordAsync(scope.Member, response.Usage).ConfigureAwait(false);
+        var response = await base.GetResponseAsync(messages, WithReasoning(options), cancellationToken).ConfigureAwait(false);
+        await RecordAsync(scope, response.Usage).ConfigureAwait(false);
         return response;
     }
 
@@ -64,7 +64,7 @@ public sealed partial class MemberModelChatClient(
         }
 
         UsageDetails? usageDetails = null;
-        await foreach (var update in base.GetStreamingResponseAsync(messages, options, cancellationToken).ConfigureAwait(false))
+        await foreach (var update in base.GetStreamingResponseAsync(messages, WithReasoning(options), cancellationToken).ConfigureAwait(false))
         {
             foreach (var content in update.Contents.OfType<UsageContent>())
             {
@@ -74,7 +74,7 @@ public sealed partial class MemberModelChatClient(
             yield return update;
         }
 
-        await RecordAsync(scope.Member, usageDetails).ConfigureAwait(false);
+        await RecordAsync(scope, usageDetails).ConfigureAwait(false);
     }
 
     private async Task<IChatClient?> RerouteAsync(FamilyMember member, CancellationToken cancellationToken)
@@ -91,8 +91,21 @@ public sealed partial class MemberModelChatClient(
                 $"Model provider '{provider.Id}' is not allowed for {member.DisplayName}, and the allowed provider '{targetId}' is unavailable.");
     }
 
-    private async Task RecordAsync(FamilyMember member, UsageDetails? details)
+    // The member's reasoning pick applies only where the model takes one; other models ignore it.
+    private ChatOptions? WithReasoning(ChatOptions? options)
     {
+        if (MemberModelSelection.CurrentReasoning is not { } effort || !provider.SupportsReasoning)
+        {
+            return options;
+        }
+        var chosen = options?.Clone() ?? new ChatOptions();
+        chosen.Reasoning = new ReasoningOptions { Effort = effort };
+        return chosen;
+    }
+
+    private async Task RecordAsync(MemberActionScope scope, UsageDetails? details)
+    {
+        var member = scope.Member;
         if (usage is null)
         {
             return;
@@ -111,6 +124,8 @@ public sealed partial class MemberModelChatClient(
                 Timestamp = timeProvider.GetUtcNow().UtcDateTime,
                 ProviderId = provider.Id,
                 Model = provider.ModelName,
+                AgentId = UsageAgentScope.Current,
+                ConversationId = scope.ConversationId,
                 InputTokens = input,
                 OutputTokens = output,
                 CostUsd = cost,

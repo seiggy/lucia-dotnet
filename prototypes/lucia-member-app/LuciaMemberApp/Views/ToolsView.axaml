@@ -1,0 +1,127 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:s="using:LuciaMemberApp.Services.DeviceTools.Skills"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             x:Class="LuciaMemberApp.Views.ToolsView"
+             x:DataType="vm:ToolsViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.2" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+    </Style>
+    <Style Selector="TextBlock.path">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Menlo, monospace" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+  </UserControl.Styles>
+
+  <ScrollViewer>
+    <StackPanel Spacing="28" MaxWidth="860" HorizontalAlignment="Left" Margin="0,0,16,24">
+
+      <!-- MCP servers -->
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="section" Text="MCP SERVERS" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="Imported from VS Code, Claude Desktop, and Copilot CLI. A server you turn on runs on this computer as you, so only turn on ones you trust." />
+          </StackPanel>
+          <Button Grid.Column="1" Theme="{StaticResource GhostButton}" Command="{Binding OpenMcpConfigCommand}" VerticalAlignment="Top"
+                  ToolTip.Tip="Add your own servers in the same format as VS Code's mcp.json">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LucideIcon Data="{StaticResource IconPlus}" Width="15" Height="15" />
+              <TextBlock Text="Edit Lucia's mcp.json" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <Border Classes="card" Padding="0">
+          <Panel>
+            <TextBlock Classes="muted" Margin="20,16" TextWrapping="Wrap" IsVisible="{Binding !HasServers}"
+                       Text="No MCP servers found. Add one to Lucia's mcp.json, or configure one in VS Code or Claude Desktop, then refresh." />
+            <ItemsControl ItemsSource="{Binding Servers}" IsVisible="{Binding HasServers}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:McpServerViewModel">
+                  <Border BorderBrush="{DynamicResource Stone}" BorderThickness="0,0,0,1" Padding="20,14">
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="20">
+                      <StackPanel Spacing="3">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                          <TextBlock Classes="strong" Text="{Binding Server.Name}" />
+                          <Border Classes="pill"><TextBlock Text="{Binding Server.Source}" /></Border>
+                          <Border Classes="pill"><TextBlock Text="{Binding Server.Type}" /></Border>
+                        </StackPanel>
+                        <TextBlock Classes="path" Text="{Binding Server.Target}" ToolTip.Tip="{Binding Server.Target}" />
+                        <TextBlock Classes="small" Text="{Binding Status}" TextWrapping="Wrap"
+                                   Foreground="{DynamicResource Fog}" Classes.error="{Binding HasProblem}" />
+                      </StackPanel>
+                      <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsEnabled}" IsEnabled="{Binding CanEnable}"
+                                    OnContent="" OffContent="" VerticalAlignment="Center" MinWidth="0"
+                                    AutomationProperties.Name="{Binding Server.Name, StringFormat='Let Lucia use {0}'}" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Panel>
+        </Border>
+      </StackPanel>
+
+      <!-- Skills -->
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="section" Text="SKILLS" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="Agent Skills (folders with a SKILL.md) from your skills folders. Lucia reads a skill when your request fits it. Running a skill's script always asks first." />
+          </StackPanel>
+          <Button Grid.Column="1" Theme="{StaticResource GhostButton}" Command="{Binding OpenSkillsFolderCommand}" VerticalAlignment="Top">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LucideIcon Data="{StaticResource IconArrowRight}" Width="15" Height="15" />
+              <TextBlock Text="Open skills folder" />
+            </StackPanel>
+          </Button>
+        </Grid>
+        <Border Classes="card" Padding="0">
+          <Panel>
+            <TextBlock Classes="muted" Margin="20,16" TextWrapping="Wrap" IsVisible="{Binding !HasSkills}"
+                       Text="{Binding SkillFolders, StringFormat='No skills yet. Put skill folders in {0}.'}" />
+            <ItemsControl ItemsSource="{Binding Skills}" IsVisible="{Binding HasSkills}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="s:Skill">
+                  <Border BorderBrush="{DynamicResource Stone}" BorderThickness="0,0,0,1" Padding="20,14">
+                    <StackPanel Spacing="3">
+                      <TextBlock Classes="strong" Text="{Binding Name}" />
+                      <TextBlock Classes="secondary" Text="{Binding Description}" TextWrapping="Wrap" />
+                      <TextBlock Classes="path" Text="{Binding Folder}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Panel>
+        </Border>
+      </StackPanel>
+
+      <!-- Web pages -->
+      <StackPanel Spacing="10">
+        <Grid ColumnDefinitions="*,Auto">
+          <StackPanel Spacing="2">
+            <TextBlock Classes="section" Text="WEB PAGES (WEBMCP)" />
+            <TextBlock Classes="muted small" TextWrapping="Wrap"
+                       Text="Lucia can open a page in the browser panel and use the tools the page offers through WebMCP. Opening a page and every page tool call ask first." />
+          </StackPanel>
+          <Button Grid.Column="1" Theme="{StaticResource GhostButton}" Command="{Binding OpenBrowserCommand}" VerticalAlignment="Top">
+            <StackPanel Orientation="Horizontal" Spacing="6">
+              <c:LucideIcon Data="{StaticResource IconGlobe}" Width="15" Height="15" />
+              <TextBlock Text="Open browser" />
+            </StackPanel>
+          </Button>
+        </Grid>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

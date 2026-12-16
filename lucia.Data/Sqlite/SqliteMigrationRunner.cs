@@ -13,7 +13,7 @@ namespace lucia.Data.Sqlite;
 /// </summary>
 public sealed class SqliteMigrationRunner : IHostedService
 {
-    private const int ConfigSchemaVersion = 4;
+    private const int ConfigSchemaVersion = 6;
     private const int TracesSchemaVersion = 2;
     private const int TasksSchemaVersion = 2;
 
@@ -46,7 +46,9 @@ public sealed class SqliteMigrationRunner : IHostedService
             ApplyConfigV1,
             ApplyConfigV2,
             ApplyConfigV3,
-            ApplyConfigV4);
+            ApplyConfigV4,
+            ApplyConfigV5,
+            ApplyConfigV6);
         MigrateDatabase(_tracesFactory, "traces", TracesSchemaVersion, ApplyTracesV1, ApplyTracesV2);
         MigrateDatabase(_tasksFactory, "tasks", TasksSchemaVersion, ApplyTasksV1, ApplyTasksV2);
         if (_legacyPath is not null)
@@ -69,6 +71,8 @@ public sealed class SqliteMigrationRunner : IHostedService
                 ApplyConfigV2(connection);
                 ApplyConfigV3(connection);
                 ApplyConfigV4(connection);
+                ApplyConfigV5(connection);
+                ApplyConfigV6(connection);
                 break;
             case SqliteDbNames.Traces:
                 ApplyTracesV1(connection);
@@ -341,8 +345,41 @@ public sealed class SqliteMigrationRunner : IHostedService
         cmd.ExecuteNonQuery();
     }
 
+    internal static void ApplyConfigV5(SqliteConnection connection)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            CREATE TABLE IF NOT EXISTS meetings (
+                id TEXT PRIMARY KEY,
+                member_id TEXT NOT NULL,
+                started_at TEXT NOT NULL,
+                account TEXT,
+                search_text TEXT NOT NULL,
+                data TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_meetings_member_started ON meetings(member_id, started_at DESC);
+            """;
+        cmd.ExecuteNonQuery();
+    }
+
     // ── luciatraces database migrations ──────────────────────────────────────
 
+    // Members' saved items: custom agents and automations.
+    private static void ApplyConfigV6(SqliteConnection connection)
+    {
+        ExecSql(connection, """
+            CREATE TABLE IF NOT EXISTS member_documents (
+                collection TEXT NOT NULL,
+                id TEXT NOT NULL,
+                owner_id TEXT NOT NULL,
+                shared INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL,
+                data TEXT NOT NULL,
+                PRIMARY KEY (collection, id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_member_documents_owner ON member_documents(collection, owner_id);
+            """);
+    }
     private static void ApplyTracesV1(SqliteConnection connection)
     {
         using var cmd = connection.CreateCommand();

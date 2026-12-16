@@ -8,9 +8,9 @@
        Shared version variables for packages that release together
        ══════════════════════════════════════════════════════════════ -->
   <PropertyGroup Label="Version Variables">
-    <MicrosoftExtensionsAIVersion>11.0.0</MicrosoftExtensionsAIVersion>
-    <MicrosoftExtensionsVersion>11.0.0</MicrosoftExtensionsVersion>
-    <MicrosoftExtensionsConfigVersion>11.0.0</MicrosoftExtensionsConfigVersion>
+    <MicrosoftExtensionsAIVersion>11.0.1</MicrosoftExtensionsAIVersion>
+    <MicrosoftExtensionsVersion>11.0.1</MicrosoftExtensionsVersion>
+    <MicrosoftExtensionsConfigVersion>11.0.1</MicrosoftExtensionsConfigVersion>
     <OpenTelemetryVersion>1.21.0</OpenTelemetryVersion>
     <XunitVersion>2.9.3</XunitVersion>
     <!-- ORT managed+GPU: unified 1.23.2 everywhere (Decision 28 Track B).
@@ -26,11 +26,17 @@
     <PackageVersion Include="AgentMemory.AgentFramework" Version="2.1.0" />
     <PackageVersion Include="AgentMemory.Extraction.Llm" Version="2.1.0" />
     <PackageVersion Include="AgentMemory.Neo4j" Version="2.1.0" />
+    <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.0" />
+    <PackageVersion Include="DocumentFormat.OpenXml" Version="3.5.1" />
+    <PackageVersion Include="Hyperlight.HyperlightSandbox.Api" Version="0.10.0" />
+    <PackageVersion Include="Hyperlight.HyperlightSandbox.Guest.Python" Version="0.10.0" />
+    <PackageVersion Include="Hyperlight.HyperlightSandbox.PInvoke" Version="0.10.0" />
     <PackageVersion Include="Microsoft.Agents.AI.Harness" Version="1.28.0" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.15" />
-    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" Version="10.0.16" />
+    <PackageVersion Include="Microsoft.AspNetCore.TestHost" Version="10.0.16" />
     <PackageVersion Include="Npgsql" Version="10.0.3" />
+    <PackageVersion Include="PdfPig" Version="0.1.16" />
     <PackageVersion Include="SSH.NET" Version="2026.0.0" />
     <PackageVersion Include="Testcontainers.PostgreSql" Version="4.16.0" />
   </ItemGroup>
@@ -78,7 +84,7 @@
   </ItemGroup>
   <!-- ── Microsoft.Extensions (core framework) ────────────────── -->
   <ItemGroup Label="Microsoft Extensions">
-    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="10.0.16" />
     <PackageVersion Include="Microsoft.OpenApi" Version="2.13.0" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.Binder" Version="$(MicrosoftExtensionsConfigVersion)" />
     <PackageVersion Include="Microsoft.Extensions.Configuration.EnvironmentVariables" Version="$(MicrosoftExtensionsConfigVersion)" />
@@ -122,6 +128,8 @@
     <PackageVersion Include="System.Linq.Async" Version="7.0.1" />
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="8.0.2" />
     <PackageVersion Include="System.Text.Json" Version="$(MicrosoftExtensionsVersion)" />
+    <!-- Transitive via Microsoft.IdentityModel.Tokens; 10.0.16 fixes GHSA-jhxf-6qff-p2jg. Drop once IdentityModel references a fixed version. -->
+    <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageVersion Include="StackExchange.Redis" Version="3.4.35" />
   </ItemGroup>
   <!-- ── API Documentation ────────────────────────────────────── -->

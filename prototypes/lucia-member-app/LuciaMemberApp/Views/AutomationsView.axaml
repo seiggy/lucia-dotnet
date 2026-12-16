@@ -1,0 +1,629 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:LuciaMemberApp.ViewModels"
+             xmlns:m="using:LuciaMemberApp.Models"
+             xmlns:c="using:LuciaMemberApp.Controls"
+             xmlns:conv="using:LuciaMemberApp.Converters"
+             x:Class="LuciaMemberApp.Views.AutomationsView"
+             x:DataType="vm:AutomationsViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBlock.section">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="1.2" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+    </Style>
+    <Style Selector="ToggleButton.day">
+      <Setter Property="MinWidth" Value="46" />
+      <Setter Property="Height" Value="34" />
+      <Setter Property="CornerRadius" Value="9999" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Background" Value="{DynamicResource Basalt}" />
+      <Setter Property="Foreground" Value="{DynamicResource Fog}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ToggleButton.day:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AmberSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Amber}" />
+    </Style>
+    <Style Selector="TimePicker">
+      <Setter Property="Background" Value="{DynamicResource Basalt}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="Foreground" Value="{DynamicResource Light}" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="MinHeight" Value="36" />
+    </Style>
+    <!-- Form rows: the title and help on the left, the controls on the right. -->
+    <Style Selector="TextBlock.rowTitle">
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Light}" />
+    </Style>
+    <Style Selector="TextBlock.rowHelp">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="LineHeight" Value="18" />
+    </Style>
+    <Style Selector="Border.rule">
+      <Setter Property="Height" Value="1" />
+      <Setter Property="Background" Value="{DynamicResource Stone}" />
+      <Setter Property="Margin" Value="0,24" />
+    </Style>
+    <Style Selector="Grid.formRow">
+      <Setter Property="ColumnSpacing" Value="32" />
+    </Style>
+    <!-- The schedule card -->
+    <Style Selector="Border.schedule">
+      <Setter Property="Background" Value="{DynamicResource Basalt}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+    <!-- Bands inside the schedule card share one padding; hairlines separate them -->
+    <Style Selector="Grid.band">
+      <Setter Property="Margin" Value="24,20" />
+    </Style>
+    <Style Selector="Border.band">
+      <Setter Property="Padding" Value="24,20" />
+    </Style>
+    <Style Selector="Border.band.divided">
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="TextBlock.hero">
+      <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Light}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="ToggleButton.circle">
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="38" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="19" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource Charcoal}" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ToggleButton.circle:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource Amber}" />
+      <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Amber}" />
+    </Style>
+    <Style Selector="Button.link">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="6,4" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Foreground" Value="{DynamicResource Fog}" />
+    </Style>
+    <Style Selector="Button.link:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+    </Style>
+    <Style Selector="Button.preset">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="12,0" />
+      <Setter Property="CornerRadius" Value="9999" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource Charcoal}" />
+      <Setter Property="Foreground" Value="{DynamicResource Fog}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.preset.on">
+      <Setter Property="Background" Value="{DynamicResource AmberSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AmberDim}" />
+    </Style>
+    <Style Selector="Button.preset.on /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AmberSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AmberDim}" />
+    </Style>
+    <Style Selector="Border.tile">
+      <Setter Property="Margin" Value="3" />
+      <Setter Property="Padding" Value="0,10" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="Border.tile.on">
+      <Setter Property="Background" Value="{DynamicResource AmberSoft}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AmberDim}" />
+    </Style>
+    <Style Selector="Border.tile.today">
+      <Setter Property="BorderBrush" Value="{DynamicResource Dust}" />
+    </Style>
+    <Style Selector="TextBlock.tileDay">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="LetterSpacing" Value="0.6" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.tileDate">
+      <Setter Property="FontFamily" Value="{DynamicResource DisplayFont}" />
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.tileDetail">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="HorizontalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+    <Style Selector="Border.tile.on TextBlock.tileDate"><Setter Property="Foreground" Value="{DynamicResource Light}" /></Style>
+    <Style Selector="Border.tile.on TextBlock.tileDetail"><Setter Property="Foreground" Value="{DynamicResource Amber}" /></Style>
+    <Style Selector="Border.tile.today TextBlock.tileDay"><Setter Property="Foreground" Value="{DynamicResource Light}" /></Style>
+    <!-- Wide: title left, controls right. Narrow (under 760): title above. Tight (under 560): the dense controls fold. -->
+    <Style Selector=":is(Control).rowHead"><Setter Property="Grid.Column" Value="0" /></Style>
+    <Style Selector=":is(Control).rowBody"><Setter Property="Grid.Column" Value="1" /></Style>
+    <Style Selector="Panel.narrow Grid.formRow">
+      <Setter Property="ColumnSpacing" Value="0" />
+      <Setter Property="RowSpacing" Value="14" />
+    </Style>
+    <Style Selector="Panel.narrow :is(Control).rowHead"><Setter Property="Grid.ColumnSpan" Value="2" /></Style>
+    <Style Selector="Panel.narrow :is(Control).rowBody">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="Grid.ColumnSpan" Value="2" />
+    </Style>
+    <Style Selector="Panel.narrow StackPanel.footerSummary"><Setter Property="IsVisible" Value="False" /></Style>
+
+    <Style Selector="UniformGrid.frequency"><Setter Property="Columns" Value="6" /></Style>
+    <Style Selector="Panel.tight UniformGrid.frequency"><Setter Property="Columns" Value="3" /></Style>
+    <Style Selector="Border.zoneChip">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Panel.tight Border.zoneChip">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="0,12,0,0" />
+    </Style>
+    <Style Selector="Border.modePicker">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Panel.tight Border.modePicker">
+      <Setter Property="Grid.Column" Value="0" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="0,8,0,0" />
+    </Style>
+    <Style Selector="Panel.tight Grid.band"><Setter Property="Margin" Value="18,16" /></Style>
+    <Style Selector="Panel.tight Border.band"><Setter Property="Padding" Value="18,16" /></Style>
+    <Style Selector="Panel.tight TextBlock.tileDetail"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="Panel.tight TextBlock.hero"><Setter Property="FontSize" Value="19" /></Style>
+    <Style Selector="StackPanel.footerActions"><Setter Property="Grid.Column" Value="2" /></Style>
+    <Style Selector="Panel.tight TextBlock.saveNoun"><Setter Property="IsVisible" Value="False" /></Style>
+    <Style Selector="StackPanel.rowActions">
+      <Setter Property="Grid.Column" Value="2" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Panel.tight StackPanel.rowActions">
+      <Setter Property="Grid.Column" Value="1" />
+      <Setter Property="Grid.Row" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="-8,8,0,0" />
+    </Style>
+    <!-- A device tool the automation may use: a pill whose label sits centered, amber when on. -->
+    <Style Selector="ToggleButton.toolChip">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="CornerRadius" Value="9999" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="Background" Value="{DynamicResource Basalt}" />
+      <Setter Property="Foreground" Value="{DynamicResource Fog}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="ToggleButton.toolChip:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SlateWarm}" />
+      <Setter Property="Foreground" Value="{DynamicResource Light}" />
+    </Style>
+    <Style Selector="ToggleButton.toolChip:checked /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AmberSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AmberDim}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel Name="Root">
+    <!-- Editor: one form, sections as rows, actions pinned below -->
+    <DockPanel IsVisible="{Binding IsEditing}">
+      <Border DockPanel.Dock="Bottom" Background="{DynamicResource Charcoal}" BorderBrush="{DynamicResource Stone}" BorderThickness="1"
+              CornerRadius="12" Padding="16,10" Margin="0,12,16,0">
+        <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
+          <CheckBox IsChecked="{Binding Enabled}" Content="On schedule" VerticalAlignment="Center"
+                    ToolTip.Tip="Turn off to keep it without running it" />
+          <StackPanel Grid.Column="1" Classes="footerSummary" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" ClipToBounds="True">
+            <c:LucideIcon Data="{StaticResource IconCalendarClock}" Width="14" Height="14" Foreground="{DynamicResource Dust}" VerticalAlignment="Center" />
+            <TextBlock Classes="muted small" Text="{Binding Schedule.Summary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+          </StackPanel>
+          <StackPanel Classes="footerActions" Orientation="Horizontal" Spacing="8">
+            <Button Theme="{StaticResource GhostButton}" Command="{Binding CancelCommand}" Content="Cancel" />
+            <Button Theme="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" AutomationProperties.Name="Save automation">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Save" />
+                <TextBlock Classes="saveNoun" Text=" automation" />
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <ScrollViewer>
+        <StackPanel MaxWidth="920" HorizontalAlignment="Left" Margin="0,4,24,24">
+          <TextBlock Classes="h2" Text="{Binding EditorTitle}" Margin="0,0,0,24" />
+
+          <!-- What it does -->
+          <Grid Classes="formRow" ColumnDefinitions="208,*" RowDefinitions="Auto,Auto">
+            <StackPanel Classes="rowHead" Spacing="4">
+              <TextBlock Classes="rowTitle" Text="What it does" />
+              <TextBlock Classes="rowHelp" Text="Lucia runs this as you. Write it the way you'd ask in a chat." />
+            </StackPanel>
+            <StackPanel Classes="rowBody" Spacing="14">
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="Name" />
+                <TextBox Text="{Binding Name}" MaxLength="60" PlaceholderText="Evening lock-up check" AutomationProperties.Name="Automation name" />
+              </StackPanel>
+              <StackPanel Spacing="6">
+                <TextBlock Classes="label" Text="Prompt" />
+                <TextBox Text="{Binding Prompt}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="104" MaxHeight="260" MaxLength="4000"
+                         PlaceholderText="Check every door lock and the garage. If anything is open, tell me which."
+                         AutomationProperties.Name="Automation prompt" />
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+          <Border Classes="rule" />
+
+          <!-- When: the schedule in words leads, the controls tune it, the week shows it -->
+          <Grid Classes="formRow" ColumnDefinitions="208,*" RowDefinitions="Auto,Auto">
+            <StackPanel Classes="rowHead" Spacing="4">
+              <TextBlock Classes="rowTitle" Text="When it runs" />
+              <TextBlock Classes="rowHelp" Text="Pick how often, then the details. The week underneath shows exactly when it runs." />
+            </StackPanel>
+            <Border Classes="schedule rowBody">
+              <StackPanel>
+                <!-- The schedule in words -->
+                <Grid Classes="band" ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
+                  <StackPanel Spacing="4">
+                    <TextBlock Classes="hero" Text="{Binding Schedule.Summary}" />
+                    <TextBlock Classes="muted small" Text="{Binding NextText}" IsVisible="{Binding !HasScheduleError}" />
+                    <TextBlock Classes="error small" Text="{Binding ScheduleError}" IsVisible="{Binding HasScheduleError}" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <Border Classes="pill zoneChip" ToolTip.Tip="Runs follow this time zone, daylight saving included">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <c:LucideIcon Data="{StaticResource IconGlobe}" Width="12" Height="12" Foreground="{DynamicResource Dust}" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding TimeZone}" />
+                    </StackPanel>
+                  </Border>
+                </Grid>
+
+                <!-- The controls, centered as one column -->
+                <Border Classes="band divided">
+                  <StackPanel Spacing="20" HorizontalAlignment="Center" DataContext="{Binding Schedule}" x:DataType="vm:ScheduleBuilderViewModel">
+                    <Border Background="{DynamicResource Charcoal}" CornerRadius="10" Padding="4" HorizontalAlignment="Center">
+                      <UniformGrid Classes="frequency" AutomationProperties.Name="How often">
+                        <RadioButton Theme="{StaticResource Segment}" MinWidth="80" Content="Minutes" Command="{Binding SetFrequencyCommand}" CommandParameter="minutes"
+                                     IsChecked="{Binding Frequency, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=minutes}" />
+                        <RadioButton Theme="{StaticResource Segment}" MinWidth="80" Content="Hourly" Command="{Binding SetFrequencyCommand}" CommandParameter="hourly"
+                                     IsChecked="{Binding Frequency, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=hourly}" />
+                        <RadioButton Theme="{StaticResource Segment}" MinWidth="80" Content="Daily" Command="{Binding SetFrequencyCommand}" CommandParameter="daily"
+                                     IsChecked="{Binding Frequency, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=daily}" />
+                        <RadioButton Theme="{StaticResource Segment}" MinWidth="80" Content="Weekly" Command="{Binding SetFrequencyCommand}" CommandParameter="weekly"
+                                     IsChecked="{Binding Frequency, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=weekly}" />
+                        <RadioButton Theme="{StaticResource Segment}" MinWidth="80" Content="Monthly" Command="{Binding SetFrequencyCommand}" CommandParameter="monthly"
+                                     IsChecked="{Binding Frequency, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=monthly}" />
+                        <RadioButton Theme="{StaticResource Segment}" MinWidth="80" Content="Custom" Command="{Binding SetFrequencyCommand}" CommandParameter="custom"
+                                     IsChecked="{Binding Frequency, Mode=OneWay, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=custom}" />
+                      </UniformGrid>
+                    </Border>
+
+                    <!-- Weekly: the days, then the common sets beneath them -->
+                    <StackPanel Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding IsWeekly}">
+                      <ItemsControl ItemsSource="{Binding Days}" HorizontalAlignment="Center" AutomationProperties.Name="Days of the week">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:WeekdayToggleViewModel">
+                            <ToggleButton Classes="circle" Content="{Binding Short}" IsChecked="{Binding IsOn}" ToolTip.Tip="{Binding Label}"
+                                          AutomationProperties.Name="{Binding Label}" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Center">
+                        <Button Classes="link" Content="Weekdays" Command="{Binding SetDaysCommand}" CommandParameter="weekdays" />
+                        <TextBlock Classes="muted small" Text="·" VerticalAlignment="Center" />
+                        <Button Classes="link" Content="Weekends" Command="{Binding SetDaysCommand}" CommandParameter="weekends" />
+                        <TextBlock Classes="muted small" Text="·" VerticalAlignment="Center" />
+                        <Button Classes="link" Content="Every day" Command="{Binding SetDaysCommand}" CommandParameter="all" />
+                      </StackPanel>
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" IsVisible="{Binding IsMinutes}">
+                      <TextBlock Text="Every" VerticalAlignment="Center" />
+                      <ComboBox ItemsSource="{Binding MinuteIntervals}" SelectedItem="{Binding EveryMinutes}" Width="88" VerticalAlignment="Center" AutomationProperties.Name="Minutes between runs" />
+                      <TextBlock Text="minutes, around the clock" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" IsVisible="{Binding IsHourly}">
+                      <TextBlock Text="At" VerticalAlignment="Center" />
+                      <NumericUpDown Value="{Binding MinuteOfHour}" Minimum="0" Maximum="59" Increment="5" FormatString="0" Width="116" VerticalAlignment="Center" AutomationProperties.Name="Minutes past the hour" />
+                      <TextBlock Text="minutes past every hour" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center" IsVisible="{Binding IsMonthly}">
+                      <TextBlock Text="On day" VerticalAlignment="Center" />
+                      <NumericUpDown Value="{Binding DayOfMonth}" Minimum="1" Maximum="31" FormatString="0" Width="104" VerticalAlignment="Center" AutomationProperties.Name="Day of the month" />
+                      <TextBlock Text="of each month" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <!-- Time of day: the picker, then the usual times beneath it -->
+                    <StackPanel Spacing="10" HorizontalAlignment="Center" IsVisible="{Binding NeedsTime}">
+                      <TimePicker SelectedTime="{Binding Time}" MinuteIncrement="5" HorizontalAlignment="Center" AutomationProperties.Name="Time of day" />
+                      <ItemsControl ItemsSource="{Binding TimePresets}" HorizontalAlignment="Center" AutomationProperties.Name="Usual times">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="8" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="vm:TimePresetViewModel">
+                            <Button Classes="preset" Classes.on="{Binding IsOn}" Content="{Binding Label}"
+                                    Command="{Binding $parent[ItemsControl].((vm:ScheduleBuilderViewModel)DataContext).SetTimeCommand}" CommandParameter="{Binding}" />
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+
+                    <StackPanel Spacing="8" IsVisible="{Binding IsCustom}">
+                      <TextBox Text="{Binding CustomCron}" FontFamily="Cascadia Mono, Consolas, Menlo, monospace" Width="320" HorizontalAlignment="Center" AutomationProperties.Name="Cron expression" />
+                      <TextBlock Classes="rowHelp" TextAlignment="Center" MaxWidth="360" Text="Minute, hour, day of month, month, day of week. 30 6 * * 1-5 runs at 6:30 on weekdays." />
+                    </StackPanel>
+                  </StackPanel>
+                </Border>
+
+                <!-- The coming week, a tile per day, flush with the band's edges -->
+                <Border Classes="band divided" IsVisible="{Binding !HasScheduleError}">
+                  <StackPanel Spacing="10">
+                    <TextBlock Classes="label" Text="The next 7 days" />
+                    <ItemsControl ItemsSource="{Binding Week}" Margin="-3,0" AutomationProperties.Name="The next 7 days">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><UniformGrid Columns="7" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:ScheduleDayTileViewModel">
+                          <Border Classes="tile" Classes.on="{Binding HasRuns}" Classes.today="{Binding IsToday}" ToolTip.Tip="{Binding}">
+                            <StackPanel Spacing="2" HorizontalAlignment="Center">
+                              <TextBlock Classes="tileDay" Text="{Binding Weekday}" />
+                              <TextBlock Classes="tileDate" Text="{Binding DayNumber}" />
+                              <TextBlock Classes="tileDetail" Text="{Binding Detail}" />
+                            </StackPanel>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </Border>          </Grid>
+          <Border Classes="rule" />
+          <!-- Runs as -->
+          <Grid Classes="formRow" ColumnDefinitions="208,*" RowDefinitions="Auto,Auto">
+            <StackPanel Classes="rowHead" Spacing="4">
+              <TextBlock Classes="rowTitle" Text="Runs as" />
+              <TextBlock Classes="rowHelp" Text="One of your agents, and the model it thinks with. The defaults are Lucia and your chat model." />
+            </StackPanel>
+            <WrapPanel Classes="rowBody" ItemSpacing="16" LineSpacing="14">
+              <StackPanel Spacing="6" Width="220">
+                <TextBlock Classes="label" Text="Agent" />
+                <ComboBox ItemsSource="{Binding AgentChoices}" SelectedItem="{Binding Agent}" HorizontalAlignment="Stretch" AutomationProperties.Name="Agent">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:CustomAgentInfo"><TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Spacing="6" Width="220">
+                <TextBlock Classes="label" Text="Model" />
+                <ComboBox ItemsSource="{Binding ModelChoices}" SelectedItem="{Binding Model}" HorizontalAlignment="Stretch" AutomationProperties.Name="Model">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:ModelOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Spacing="6" Width="220" IsVisible="{Binding ShowReasoning}">
+                <TextBlock Classes="label" Text="Reasoning" />
+                <ComboBox ItemsSource="{Binding ReasoningChoices}" SelectedItem="{Binding Reasoning}" HorizontalAlignment="Stretch" AutomationProperties.Name="Reasoning">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:ReasoningOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+            </WrapPanel>
+          </Grid>
+          <Border Classes="rule" />
+
+          <!-- Runs on -->
+          <Grid Classes="formRow" ColumnDefinitions="208,*" RowDefinitions="Auto,Auto">
+            <StackPanel Classes="rowHead" Spacing="4">
+              <TextBlock Classes="rowTitle" Text="Runs on" />
+              <TextBlock Classes="rowHelp" Text="Pick a device when it needs that device's tools. Lucia must be open there when it runs." />
+            </StackPanel>
+            <StackPanel Classes="rowBody" Spacing="16">
+              <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding Device}" Width="220" AutomationProperties.Name="Device">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate x:DataType="m:AutomationDeviceOption"><TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" /></DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+              <StackPanel Spacing="8" IsVisible="{Binding HasDevice}">
+                <TextBlock Classes="label" Text="Tools it may use, without asking" />
+                <TextBlock Classes="rowHelp" Text="This device hasn't shared any tools." IsVisible="{Binding !DeviceTools.Count}" />
+                <ItemsControl ItemsSource="{Binding DeviceTools}" AutomationProperties.Name="Device tools">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel ItemSpacing="8" LineSpacing="8" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:DeviceToolToggleViewModel">
+                      <ToggleButton Classes="toolChip" Content="{Binding Name}" IsChecked="{Binding IsOn}" AutomationProperties.Name="{Binding Name}" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+              <StackPanel Spacing="6" IsVisible="{Binding HasWebTools}">
+                <TextBlock Classes="label" Text="Sites its browser may open" />
+                <TextBox Text="{Binding SitesText}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="72" MaxHeight="160"
+                         PlaceholderText="example.com&#10;shop.example.org" AutomationProperties.Name="Allowed sites" />
+                <TextBlock Classes="rowHelp" Text="One per line. example.com also covers shop.example.com. With none listed, it can't open any page." />
+              </StackPanel>
+            </StackPanel>
+          </Grid>
+          <Border Classes="rule" />
+
+          <!-- Permissions -->
+          <Grid Classes="formRow" ColumnDefinitions="208,*" RowDefinitions="Auto,Auto">
+            <StackPanel Classes="rowHead" Spacing="4">
+              <TextBlock Classes="rowTitle" Text="What it may do" />
+              <TextBlock Classes="rowHelp" Text="Nobody is watching when it runs, so it only looks unless you allow changes. Held actions show up in its report. Your family permissions still apply." />
+            </StackPanel>
+            <Border Classes="rowBody" BorderBrush="{DynamicResource Stone}" BorderThickness="1" CornerRadius="10" ClipToBounds="True">
+              <ItemsControl ItemsSource="{Binding Permissions}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="vm:PermissionRowViewModel">
+                    <Border BorderBrush="{DynamicResource Stone}" BorderThickness="0,0,0,1" Padding="14,9">
+                      <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16">
+                        <StackPanel Spacing="1" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" Foreground="{DynamicResource Light}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
+                          <TextBlock Classes="muted small" Text="{Binding Description}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Description}"
+                                     IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        </StackPanel>
+                        <Border Classes="modePicker" Background="{DynamicResource Basalt}" CornerRadius="8" Padding="3" Width="204">
+                          <UniformGrid Columns="3" AutomationProperties.Name="{Binding Name, StringFormat='What it may do with {0}'}">
+                            <RadioButton Theme="{StaticResource Segment}" Command="{Binding SetModeCommand}" CommandParameter="look" IsChecked="{Binding IsLook, Mode=OneWay}"
+                                         ToolTip.Tip="Can read and check, but not change anything">
+                              <TextBlock Text="Look" FontSize="12" />
+                            </RadioButton>
+                            <RadioButton Theme="{StaticResource Segment}" Command="{Binding SetModeCommand}" CommandParameter="allow" IsChecked="{Binding IsAllow, Mode=OneWay}"
+                                         ToolTip.Tip="May change things without asking">
+                              <TextBlock Text="Allow" FontSize="12" />
+                            </RadioButton>
+                            <RadioButton Theme="{StaticResource Segment}" Command="{Binding SetModeCommand}" CommandParameter="block" IsChecked="{Binding IsBlock, Mode=OneWay}"
+                                         ToolTip.Tip="Never used, not even to look">
+                              <TextBlock Text="Block" FontSize="12" />
+                            </RadioButton>
+                          </UniformGrid>
+                        </Border>
+                      </Grid>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+          </Grid>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- List -->
+    <ScrollViewer IsVisible="{Binding !IsEditing}">
+      <StackPanel Spacing="16" MaxWidth="820" HorizontalAlignment="Stretch" Margin="0,0,12,24">
+        <Button Theme="{StaticResource PrimaryButton}" HorizontalAlignment="Left" Command="{Binding NewCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <c:LucideIcon Data="{StaticResource IconPlus}" Width="16" Height="16" />
+            <TextBlock Text="New automation" />
+          </StackPanel>
+        </Button>
+      <StackPanel IsVisible="{Binding IsEmpty}" Spacing="8" HorizontalAlignment="Center" MaxWidth="460" Margin="0,48,0,0">
+        <c:LucideIcon Data="{StaticResource IconCalendarClock}" Width="28" Height="28" Foreground="{DynamicResource Dust}" HorizontalAlignment="Center" />
+        <TextBlock Classes="strong" Text="No automations yet" HorizontalAlignment="Center" />
+        <TextBlock Classes="muted" TextAlignment="Center" TextWrapping="Wrap"
+                   Text="Try a nightly lock-up check, a morning weather brief, or a weekly look at the shopping list. Quiet runs stay out of your way." />
+      </StackPanel>
+
+      <ItemsControl ItemsSource="{Binding Items}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Spacing="10" /></ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:AutomationRowViewModel">
+            <Border Classes="card" Padding="18,14" Opacity="{Binding Automation.Enabled, Converter={x:Static conv:BoolToOpacityConverter.Instance}}">
+              <Grid ColumnDefinitions="Auto,*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="14">
+                <Border Width="36" Height="36" CornerRadius="10" Background="{DynamicResource Basalt}" VerticalAlignment="Top">
+                  <c:LucideIcon Data="{StaticResource IconCalendarClock}" Width="18" Height="18" Foreground="{DynamicResource Amber}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1" Spacing="4">
+                  <TextBlock Classes="strong" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Classes="secondary small" TextTrimming="CharacterEllipsis">
+                    <Run Text="{Binding Schedule}" />
+                    <Run Text="  ·  " />
+                    <Run Text="{Binding NextText}" />
+                  </TextBlock>
+                  <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2,0,0">
+                    <Border Classes="pill" Classes.positive="{Binding IsQuiet}" Classes.negative="{Binding IsFailed}" Classes.pending="{Binding IsReported}">
+                      <TextBlock Text="{Binding LastText}" />
+                    </Border>
+                    <Button Theme="{StaticResource GhostButton}" Padding="8,2" IsVisible="{Binding CanOpenLastRun}"
+                            Command="{Binding $parent[ItemsControl].((vm:AutomationsViewModel)DataContext).OpenLastRunCommand}" CommandParameter="{Binding}">
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <TextBlock Text="Open report" FontSize="12" />
+                        <c:LucideIcon Data="{StaticResource IconArrowRight}" Width="12" Height="12" />
+                      </StackPanel>
+                    </Button>
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Classes="rowActions" Orientation="Horizontal" Spacing="4">
+                  <Button Theme="{StaticResource SecondaryButton}" IsEnabled="{Binding !IsRunning}"
+                          Command="{Binding $parent[ItemsControl].((vm:AutomationsViewModel)DataContext).RunNowCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Name, StringFormat='Run {0} now'}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <c:LucideIcon Data="{StaticResource IconPlay}" Width="14" Height="14" IsVisible="{Binding !IsRunning}" />
+                      <ProgressBar IsIndeterminate="True" Width="14" MinWidth="14" IsVisible="{Binding IsRunning}" />
+                      <TextBlock Text="Run now" />
+                    </StackPanel>
+                  </Button>
+                  <Button Theme="{StaticResource GhostButton}" ToolTip.Tip="Pause or resume"
+                          Command="{Binding $parent[ItemsControl].((vm:AutomationsViewModel)DataContext).ToggleCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Name, StringFormat='Pause or resume {0}'}">
+                    <Panel>
+                      <c:LucideIcon Data="{StaticResource IconPause}" Width="16" Height="16" IsVisible="{Binding Automation.Enabled}" />
+                      <c:LucideIcon Data="{StaticResource IconPlay}" Width="16" Height="16" IsVisible="{Binding !Automation.Enabled}" />
+                    </Panel>
+                  </Button>
+                  <Button Theme="{StaticResource GhostButton}" ToolTip.Tip="Edit"
+                          Command="{Binding $parent[ItemsControl].((vm:AutomationsViewModel)DataContext).EditCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Name, StringFormat='Edit {0}'}">
+                    <c:LucideIcon Data="{StaticResource IconPencil}" Width="16" Height="16" />
+                  </Button>
+                  <Button Theme="{StaticResource GhostButton}" ToolTip.Tip="Delete"
+                          Command="{Binding $parent[ItemsControl].((vm:AutomationsViewModel)DataContext).DeleteCommand}" CommandParameter="{Binding}"
+                          AutomationProperties.Name="{Binding Name, StringFormat='Delete {0}'}">
+                    <c:LucideIcon Data="{StaticResource IconTrash}" Width="16" Height="16" />
+                  </Button>
+                </StackPanel>
+              </Grid>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </Panel>
+</UserControl>

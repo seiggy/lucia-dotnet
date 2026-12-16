@@ -6,7 +6,94 @@
              xmlns:conv="using:LuciaMemberApp.Converters"
              x:Class="LuciaMemberApp.Views.ConversationView"
              x:DataType="vm:ConversationViewModel">
-  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16" Margin="32,24,32,24">
+  <UserControl.Styles>
+    <!-- Chat-control chips: amber when set away from the default. -->
+    <Style Selector=":is(Button).chip">
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="10,0" />
+      <Setter Property="CornerRadius" Value="9999" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="Foreground" Value="{DynamicResource Fog}" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector=":is(Button).chip:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource SlateWarm}" />
+      <Setter Property="Foreground" Value="{DynamicResource Light}" />
+    </Style>
+    <Style Selector="Button.chip.on, ToggleButton.chip:checked">
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AmberDim}" />
+    </Style>
+    <Style Selector="Button.chip.on /template/ ContentPresenter#PART_ContentPresenter, ToggleButton.chip:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AmberSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+    </Style>
+    <Style Selector="TextBlock.chipLabel">
+      <Setter Property="MaxWidth" Value="260" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="c|LucideIcon.chevron">
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <!-- Not enough room for its label: the chip becomes a round glyph. -->
+    <Style Selector=".chip.compact TextBlock.chipLabel, .chip.compact c|LucideIcon.chevron">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector=":is(Button).chip.compact">
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+
+    <!-- The menus the chips open: a check on the current choice. -->
+    <Style Selector="FlyoutPresenter.menu">
+      <Setter Property="Background" Value="{DynamicResource Charcoal}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource Stone}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="12" />
+      <Setter Property="Padding" Value="6" />
+      <Setter Property="MinWidth" Value="240" />
+      <Setter Property="MaxWidth" Value="360" />
+    </Style>
+    <Style Selector="FlyoutPresenter.menu TextBlock.menuTitle">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Foreground" Value="{DynamicResource Dust}" />
+      <Setter Property="Margin" Value="10,4,10,2" />
+    </Style>
+    <Style Selector="FlyoutPresenter.menu ListBox">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="FlyoutPresenter.menu ListBoxItem">
+      <Setter Property="MinHeight" Value="36" />
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Foreground" Value="{DynamicResource Light}" />
+    </Style>
+    <Style Selector="FlyoutPresenter.menu ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource AmberSoft}" />
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+    </Style>
+    <Style Selector="FlyoutPresenter.menu ListBoxItem c|LucideIcon.check">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="FlyoutPresenter.menu ListBoxItem:selected c|LucideIcon.check">
+      <Setter Property="IsVisible" Value="True" />
+      <Setter Property="Foreground" Value="{DynamicResource Amber}" />
+    </Style>  </UserControl.Styles>
+
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16" Margin="32,24,32,24" DragDrop.AllowDrop="True">
+    <!-- Shown while files are dragged over the chat -->
+    <Border Name="DropHint" Grid.RowSpan="3" IsVisible="False" ZIndex="10" CornerRadius="16"
+            Background="{DynamicResource AmberSoft}" BorderBrush="{DynamicResource Amber}" BorderThickness="2">
+      <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8">
+        <c:LucideIcon Data="{StaticResource IconPaperclip}" Width="28" Height="28" Foreground="{DynamicResource Amber}" HorizontalAlignment="Center" />
+        <TextBlock Text="Drop to attach" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource Amber}" HorizontalAlignment="Center" />
+      </StackPanel>
+    </Border>
     <Border Classes="alert" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}">
       <TextBlock Text="{Binding Error}" />
     </Border>
@@ -51,7 +138,30 @@
                 </StackPanel>
                 <Border IsVisible="{Binding IsUser}" HorizontalAlignment="Right" MaxWidth="560"
                         Background="{DynamicResource SlateWarm}" CornerRadius="16,16,4,16" Padding="16,10">
-                  <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource Light}" />
+                  <StackPanel Spacing="8">
+                    <ItemsControl ItemsSource="{Binding Attachments}" IsVisible="{Binding HasAttachments}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:PendingAttachmentViewModel">
+                          <Panel>
+                            <Border CornerRadius="8" ClipToBounds="True" IsVisible="{Binding HasThumbnail}" ToolTip.Tip="{Binding Name}">
+                              <Image Source="{Binding Thumbnail}" MaxWidth="160" MaxHeight="120" Stretch="Uniform" />
+                            </Border>
+                            <Border IsVisible="{Binding !HasThumbnail}" Background="{DynamicResource Basalt}" CornerRadius="8" Padding="8,6">
+                              <StackPanel Orientation="Horizontal" Spacing="6">
+                                <c:LucideIcon Data="{StaticResource IconFileText}" Width="14" Height="14" Foreground="{DynamicResource Fog}" />
+                                <TextBlock Text="{Binding Name}" FontSize="12" Foreground="{DynamicResource Light}" MaxWidth="220" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding SizeText}" FontSize="11" Foreground="{DynamicResource Dust}" VerticalAlignment="Center" />
+                              </StackPanel>
+                            </Border>
+                          </Panel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <SelectableTextBlock Text="{Binding Text}" TextWrapping="Wrap" Foreground="{DynamicResource Light}" IsVisible="{Binding HasText}" />
+                  </StackPanel>
                 </Border>
                 <StackPanel IsVisible="{Binding IsAssistant}" Spacing="6" HorizontalAlignment="Left" MaxWidth="640">
                   <StackPanel Orientation="Horizontal" Spacing="6">
@@ -81,11 +191,13 @@
       <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="14" RowSpacing="10">
         <c:LucideIcon Grid.RowSpan="2" Data="{StaticResource IconMousePointer}" Width="20" Height="20" Foreground="{DynamicResource Amber}" VerticalAlignment="Top" Margin="0,2,0,0" />
         <StackPanel Grid.Column="1" Spacing="2">
-          <TextBlock Classes="label" Text="Lucia wants to do this on your computer" />
+          <TextBlock Classes="label" Text="{Binding PendingConsent.Title}" />
           <TextBlock Text="{Binding PendingConsent.Action}" Classes="strong" FontSize="15" TextWrapping="Wrap" />
         </StackPanel>
         <TextBlock Grid.Row="1" Grid.Column="1" Classes="mono muted" Text="{Binding PendingConsent.Details}" TextWrapping="Wrap" MaxHeight="60" />
         <StackPanel Grid.Row="2" Grid.Column="1" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Theme="{StaticResource GhostButton}" Command="{Binding AllowAllCommand}" Content="Allow all in this chat"
+                  ToolTip.Tip="Turns on Automate for this chat: Lucia stops asking until you turn it off." />
           <Button Theme="{StaticResource SecondaryButton}" Command="{Binding PendingConsent.DenyCommand}" Content="Don't allow" />
           <Button Theme="{StaticResource PrimaryButton}" Command="{Binding PendingConsent.AllowCommand}" Content="Allow once" />
         </StackPanel>
@@ -95,36 +207,253 @@
     <!-- Composer -->
     <Border Grid.Row="2" IsVisible="{Binding PendingConsent, Converter={x:Static ObjectConverters.IsNull}}" MaxWidth="760" Background="{DynamicResource Charcoal}" BorderBrush="{DynamicResource Stone}"
             BorderThickness="1" CornerRadius="16" Padding="6,6,6,6">
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
-        <ComboBox Grid.Column="1" ItemsSource="{Binding Shell.Models}" SelectedItem="{Binding Shell.SelectedModel}"
-                  IsVisible="{Binding Shell.HasModelChoice}" VerticalAlignment="Center" MaxWidth="240"
-                  ToolTip.Tip="Model for your next message" AutomationProperties.Name="Model">
-          <ComboBox.ItemTemplate>
-            <DataTemplate x:DataType="m:ModelOption">
-              <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" FontSize="12" />
+      <Grid RowDefinitions="Auto,Auto,Auto,Auto">
+        <!-- Formatting: Markdown the model reads natively. Ctrl+B, Ctrl+I, Ctrl+E, Ctrl+K; Shift+Enter for a new line. -->
+        <StackPanel Orientation="Horizontal" Spacing="2" Margin="4,0,4,2">
+          <StackPanel.Styles>
+            <Style Selector="Button.tool, ToggleButton.tool">
+              <Setter Property="Padding" Value="7" />
+              <Setter Property="MinWidth" Value="0" />
+            </Style>
+          </StackPanel.Styles>
+          <Button Classes="tool" Theme="{StaticResource GhostButton}" Click="OnAttach" ToolTip.Tip="Attach files (or drop or paste them here)" AutomationProperties.Name="Attach files">
+            <c:LucideIcon Data="{StaticResource IconPaperclip}" Width="16" Height="16" />
+          </Button>
+          <Border Width="1" Margin="4,6" Background="{DynamicResource Stone}" />
+          <Button Classes="tool" Theme="{StaticResource GhostButton}" Click="OnFormat" Tag="bold" ToolTip.Tip="Bold (Ctrl+B)" AutomationProperties.Name="Bold">
+            <c:LucideIcon Data="{StaticResource IconBold}" Width="16" Height="16" />
+          </Button>
+          <Button Classes="tool" Theme="{StaticResource GhostButton}" Click="OnFormat" Tag="italic" ToolTip.Tip="Italic (Ctrl+I)" AutomationProperties.Name="Italic">
+            <c:LucideIcon Data="{StaticResource IconItalic}" Width="16" Height="16" />
+          </Button>
+          <Button Classes="tool" Theme="{StaticResource GhostButton}" Click="OnFormat" Tag="code" ToolTip.Tip="Inline code (Ctrl+E)" AutomationProperties.Name="Inline code">
+            <c:LucideIcon Data="{StaticResource IconCode}" Width="16" Height="16" />
+          </Button>
+          <Button Classes="tool" Theme="{StaticResource GhostButton}" Click="OnFormat" Tag="block" ToolTip.Tip="Code block" AutomationProperties.Name="Code block">
+            <c:LucideIcon Data="{StaticResource IconCodeBlock}" Width="16" Height="16" />
+          </Button>
+          <Border Width="1" Margin="4,6" Background="{DynamicResource Stone}" />
+          <Button Classes="tool" Theme="{StaticResource GhostButton}" Click="OnFormat" Tag="list" ToolTip.Tip="Bulleted list" AutomationProperties.Name="Bulleted list">
+            <c:LucideIcon Data="{StaticResource IconList}" Width="16" Height="16" />
+          </Button>
+          <Button Classes="tool" Theme="{StaticResource GhostButton}" Click="OnFormat" Tag="numbered" ToolTip.Tip="Numbered list" AutomationProperties.Name="Numbered list">
+            <c:LucideIcon Data="{StaticResource IconListOrdered}" Width="16" Height="16" />
+          </Button>
+          <Button Classes="tool" Theme="{StaticResource GhostButton}" Click="OnFormat" Tag="quote" ToolTip.Tip="Quote" AutomationProperties.Name="Quote">
+            <c:LucideIcon Data="{StaticResource IconQuote}" Width="16" Height="16" />
+          </Button>
+          <Button Classes="tool" Theme="{StaticResource GhostButton}" Click="OnFormat" Tag="link" ToolTip.Tip="Link (Ctrl+K)" AutomationProperties.Name="Link">
+            <c:LucideIcon Data="{StaticResource IconLink}" Width="16" Height="16" />
+          </Button>
+        </StackPanel>
+
+        <!-- Attached files, uploading as soon as they're added -->
+        <ItemsControl Grid.Row="1" ItemsSource="{Binding Attachments}" IsVisible="{Binding HasAttachments}" Margin="8,4,8,2">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><WrapPanel ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PendingAttachmentViewModel">
+              <Border Background="{DynamicResource Basalt}" BorderBrush="{DynamicResource Stone}" BorderThickness="1" CornerRadius="10" Padding="6,6,4,6"
+                      Classes.failed="{Binding HasError}">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                  <Panel Width="36" Height="36">
+                    <Border CornerRadius="6" ClipToBounds="True" IsVisible="{Binding HasThumbnail}">
+                      <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                    </Border>
+                    <c:LucideIcon Data="{StaticResource IconFileText}" Width="20" Height="20" Foreground="{DynamicResource Fog}"
+                                  HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding !HasThumbnail}" />
+                  </Panel>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" MaxWidth="200" Spacing="2">
+                    <TextBlock Text="{Binding Name}" FontSize="13" Foreground="{DynamicResource Light}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}" />
+                    <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{DynamicResource Dust}" TextTrimming="CharacterEllipsis"
+                               Classes.error="{Binding HasError}" ToolTip.Tip="{Binding Status}" />
+                    <ProgressBar Value="{Binding Progress}" Maximum="1" Height="2" MinWidth="0" IsVisible="{Binding IsUploading}" />
+                  </StackPanel>
+                  <Button Grid.Column="2" Theme="{StaticResource GhostButton}" Padding="4" VerticalAlignment="Top"
+                          Command="{Binding $parent[ItemsControl].((vm:ConversationViewModel)DataContext).RemoveAttachmentCommand}" CommandParameter="{Binding}"
+                          ToolTip.Tip="Remove" AutomationProperties.Name="{Binding Name, StringFormat='Remove {0}'}">
+                    <c:LucideIcon Data="{StaticResource IconX}" Width="12" Height="12" />
+                  </Button>
+                </Grid>
+              </Border>
             </DataTemplate>
-          </ComboBox.ItemTemplate>
-        </ComboBox>
-        <TextBox Name="Composer" Text="{Binding Draft}" PlaceholderText="Message Lucia"
-                 BorderThickness="0" Background="Transparent" Padding="12,11" TextWrapping="Wrap" MaxHeight="160"
-                 AutomationProperties.Name="Message">
-          <TextBox.KeyBindings>
-            <KeyBinding Gesture="Enter" Command="{Binding SendCommand}" />
-          </TextBox.KeyBindings>
-        </TextBox>
-        <Button Grid.Column="2" Theme="{StaticResource SecondaryButton}" Command="{Binding StopCommand}" Padding="12,10"
-                VerticalAlignment="Center" IsVisible="{Binding IsSending}" ToolTip.Tip="Stop" AutomationProperties.Name="Stop">
-          <c:LucideIcon Data="{StaticResource IconSquare}" Width="16" Height="16" />
-        </Button>
-        <Button Grid.Column="2" Theme="{StaticResource PrimaryButton}" Command="{Binding SendCommand}" Padding="12,10"
-                VerticalAlignment="Center" IsVisible="{Binding !IsSending}" ToolTip.Tip="Send (Enter)" AutomationProperties.Name="Send">
-          <c:LucideIcon Data="{StaticResource IconSend}" Width="16" Height="16" />
-        </Button>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <TextBox Grid.Row="2" Name="Composer" Text="{Binding Draft}" PlaceholderText="Message Lucia — Markdown works; Shift+Enter for a new line"
+                 BorderThickness="0" Background="Transparent" Padding="12,9" TextWrapping="Wrap" AcceptsReturn="True" MaxHeight="260"
+                 AutomationProperties.Name="Message" />
+        <!-- Chat controls: labelled chips when there's room, glyphs that open the same menus when there isn't. -->
+        <Grid Grid.Row="3" Name="ControlBar" ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8" Margin="4,2,0,0">
+          <Border Name="ChipArea" ClipToBounds="True" VerticalAlignment="Center">
+            <StackPanel Name="Chips" Orientation="Horizontal" Spacing="6" HorizontalAlignment="Left">
+              <Button Name="AgentChip" Classes="chip" Classes.on="{Binding HasAgent}" IsVisible="{Binding Shell.HasAgents}"
+                      ToolTip.Tip="{Binding AgentLabel, StringFormat='Agent: {0}'}" AutomationProperties.Name="{Binding AgentLabel, StringFormat='Agent: {0}'}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LucideIcon Data="{StaticResource IconBot}" Width="14" Height="14" />
+                  <TextBlock Classes="chipLabel" Text="{Binding AgentLabel}" />
+                  <c:LucideIcon Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                </StackPanel>
+                <Button.Flyout>
+                  <Flyout Placement="TopEdgeAlignedLeft" FlyoutPresenterClasses="menu">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="menuTitle" Text="Agent for this chat" />
+                      <ListBox ItemsSource="{Binding AgentChoices}" SelectedItem="{Binding SelectedAgentChoice}" Tag="{Binding #AgentChip}" Tapped="OnPicked">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="m:CustomAgentInfo">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Description}" FontSize="11" Foreground="{DynamicResource Dust}" TextTrimming="CharacterEllipsis"
+                                           IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                              </StackPanel>
+                              <c:LucideIcon Grid.Column="1" Classes="check" Data="{StaticResource IconCheck}" Width="15" Height="15" VerticalAlignment="Center" />
+                            </Grid>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+
+              <Button Name="ModelChip" Classes="chip" IsVisible="{Binding Shell.HasModelChoice}"
+                      ToolTip.Tip="{Binding SelectedModel.Label, StringFormat='Model for your next message: {0}'}" AutomationProperties.Name="{Binding SelectedModel.Name, StringFormat='Model: {0}'}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LucideIcon Data="{StaticResource IconSparkles}" Width="14" Height="14" />
+                  <TextBlock Classes="chipLabel" Text="{Binding SelectedModel.Name}" />
+                  <c:LucideIcon Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                </StackPanel>
+                <Button.Flyout>
+                  <Flyout Placement="TopEdgeAlignedLeft" FlyoutPresenterClasses="menu">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="menuTitle" Text="Model for this chat" />
+                      <ListBox ItemsSource="{Binding Shell.Models}" SelectedItem="{Binding SelectedModel}" Tag="{Binding #ModelChip}" Tapped="OnPicked">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="m:ModelOption">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                              <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Model}" FontSize="11" Foreground="{DynamicResource Dust}" TextTrimming="CharacterEllipsis" />
+                              </StackPanel>
+                              <c:LucideIcon Grid.Column="1" Classes="check" Data="{StaticResource IconCheck}" Width="15" Height="15" VerticalAlignment="Center" />
+                            </Grid>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+
+              <Button Name="ReasoningChip" Classes="chip" Classes.on="{Binding HasReasoningChoice}" IsVisible="{Binding ShowReasoning}"
+                      ToolTip.Tip="How hard the model thinks before answering. More thinking is slower and costs more."
+                      AutomationProperties.Name="{Binding SelectedReasoning.Label, StringFormat='Reasoning: {0}'}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LucideIcon Data="{StaticResource IconBrain}" Width="14" Height="14" />
+                  <TextBlock Classes="chipLabel" Text="{Binding SelectedReasoning.Label}" />
+                  <c:LucideIcon Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                </StackPanel>
+                <Button.Flyout>
+                  <Flyout Placement="TopEdgeAlignedLeft" FlyoutPresenterClasses="menu">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="menuTitle" Text="How hard Lucia thinks" />
+                      <ListBox ItemsSource="{Binding Shell.ReasoningOptions}" SelectedItem="{Binding SelectedReasoning}" Tag="{Binding #ReasoningChip}" Tapped="OnPicked">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="m:ReasoningOption">
+                            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                              <TextBlock Text="{Binding Label}" VerticalAlignment="Center" />
+                              <c:LucideIcon Grid.Column="1" Classes="check" Data="{StaticResource IconCheck}" Width="15" Height="15" VerticalAlignment="Center" />
+                            </Grid>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+
+              <ToggleButton Name="AutomateChip" Classes="chip" IsChecked="{Binding IsAutomated}"
+                            ToolTip.Tip="Automate: Lucia acts on this computer without asking each time, for this chat only. Every action still shows here and in the audit log."
+                            AutomationProperties.Name="Automate this chat">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LucideIcon Data="{StaticResource IconZap}" Width="14" Height="14" />
+                  <TextBlock Classes="chipLabel" Text="Automate" />
+                </StackPanel>
+              </ToggleButton>
+
+              <!-- The page this chat opened, on whichever device: reopens it in this device's browser panel -->
+              <Button Name="PageChip" Classes="chip" IsVisible="{Binding HasPage}" Command="{Binding OpenPageCommand}"
+                      ToolTip.Tip="{Binding PageUrl, StringFormat='Reopen {0} in the browser panel'}"
+                      AutomationProperties.Name="{Binding PageHost, StringFormat='Reopen {0}'}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <c:LucideIcon Data="{StaticResource IconGlobe}" Width="14" Height="14" />
+                  <TextBlock Classes="chipLabel" Text="{Binding PageHost}" />
+                </StackPanel>
+              </Button>
+
+              <!-- Where Lucia acts: this computer, or another of the member's devices with Lucia open -->
+              <Button Name="TargetChip" Classes="chip" Classes.on="{Binding IsRemoteTarget}" IsVisible="{Binding Shell.HasOtherDevices}"
+                      ToolTip.Tip="Where Lucia can act for this chat. Another device asks you there before it does anything."
+                      AutomationProperties.Name="{Binding TargetName, StringFormat='Where Lucia acts: {0}'}">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <Panel>
+                    <c:LucideIcon Data="{StaticResource IconMonitor}" Width="14" Height="14" IsVisible="{Binding SelectedTarget.Platform, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=ios}" />
+                    <c:LucideIcon Data="{StaticResource IconSmartphone}" Width="14" Height="14" IsVisible="{Binding SelectedTarget.Platform, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=ios}" />
+                  </Panel>
+                  <TextBlock Classes="chipLabel" Text="{Binding TargetName}" />
+                  <c:LucideIcon Classes="chevron" Data="{StaticResource IconChevronDown}" Width="12" Height="12" />
+                </StackPanel>
+                <Button.Flyout>
+                  <Flyout Placement="TopEdgeAlignedLeft" FlyoutPresenterClasses="menu">
+                    <StackPanel Spacing="4">
+                      <TextBlock Classes="menuTitle" Text="Where Lucia acts" />
+                      <ListBox ItemsSource="{Binding Shell.DeviceTargets}" SelectedItem="{Binding SelectedTarget}" Tag="{Binding #TargetChip}" Tapped="OnPicked">
+                        <ListBox.ItemTemplate>
+                          <DataTemplate x:DataType="m:DeviceTargetOption">
+                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                              <Panel VerticalAlignment="Center">
+                                <c:LucideIcon Data="{StaticResource IconMonitor}" Width="15" Height="15" IsVisible="{Binding Platform, Converter={x:Static ObjectConverters.NotEqual}, ConverterParameter=ios}" />
+                                <c:LucideIcon Data="{StaticResource IconSmartphone}" Width="15" Height="15" IsVisible="{Binding Platform, Converter={x:Static ObjectConverters.Equal}, ConverterParameter=ios}" />
+                              </Panel>
+                              <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding Detail}" FontSize="11" Foreground="{DynamicResource Dust}" />
+                              </StackPanel>
+                              <c:LucideIcon Grid.Column="2" Classes="check" Data="{StaticResource IconCheck}" Width="15" Height="15" VerticalAlignment="Center" />
+                            </Grid>
+                          </DataTemplate>
+                        </ListBox.ItemTemplate>
+                      </ListBox>
+                    </StackPanel>
+                  </Flyout>
+                </Button.Flyout>
+              </Button>
+            </StackPanel>
+          </Border>
+          <!-- Context meter: how full the model's window was on the last call -->
+          <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center" Margin="0,0,6,0"
+                      IsVisible="{Binding HasContext}" ToolTip.Tip="{Binding ContextTip}"
+                      AutomationProperties.Name="{Binding ContextTip}">
+            <ProgressBar Value="{Binding ContextFraction}" Maximum="1" Width="56" MinWidth="56" Height="4" VerticalAlignment="Center"
+                         Classes.over="{Binding ContextHigh}" />
+            <TextBlock Classes="muted small mono" Text="{Binding ContextText}" VerticalAlignment="Center" />
+          </StackPanel>
+          <Panel Grid.Column="2">
+            <Button Theme="{StaticResource SecondaryButton}" Command="{Binding StopCommand}" Padding="12,10"
+                    VerticalAlignment="Center" IsVisible="{Binding IsSending}" ToolTip.Tip="Stop" AutomationProperties.Name="Stop">
+              <c:LucideIcon Data="{StaticResource IconSquare}" Width="16" Height="16" />
+            </Button>
+            <Button Theme="{StaticResource PrimaryButton}" Command="{Binding SendCommand}" Padding="12,10"
+                    VerticalAlignment="Center" IsVisible="{Binding !IsSending}" ToolTip.Tip="Send (Enter)" AutomationProperties.Name="Send">
+              <c:LucideIcon Data="{StaticResource IconSend}" Width="16" Height="16" />
+            </Button>
+          </Panel>        </Grid>
       </Grid>
     </Border>
   </Grid>
 </UserControl>
-
 
 
 

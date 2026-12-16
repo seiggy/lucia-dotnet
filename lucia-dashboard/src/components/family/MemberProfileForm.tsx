@@ -34,6 +34,7 @@ export default function MemberProfileForm({ member, members, onSaved, onDeleted 
     && candidate.isActive
     && (candidate.role === 'Adult' || candidate.role === 'Administrator'))
   const needsGuardian = draft.role === 'Child' && draft.guardianIds.length === 0
+  const isAdministrator = draft.role === 'Administrator'
   const nameMissing = !draft.displayName.trim()
 
   function update(patch: Partial<FamilyMemberRequest>) {
@@ -173,6 +174,30 @@ export default function MemberProfileForm({ member, members, onSaved, onDeleted 
           <ToggleSwitch label="Use the new assistant" checked={draft.useAssistantHarness ?? false} disabled={busy}
             onChange={useAssistantHarness => update({ useAssistantHarness })} />
         </div>
+      </div>
+
+      <div className="space-y-5">
+        <h3 className={sectionTitle}>Running code</h3>
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm font-medium text-light">Allow code on their devices</p>
+            <p className="text-xs leading-5 text-fog">
+              {isAdministrator
+                ? 'Administrators can always let Lucia use a shell and run skill scripts on their own devices.'
+                : "Lets this member turn on Lucia's shell and skill scripts, which run with their access on their own devices. Without this, Lucia runs code only in an isolated sandbox."}
+            </p>
+          </div>
+          <ToggleSwitch label="Allow code on their devices" checked={isAdministrator || (draft.allowHostCodeExecution ?? false)}
+            disabled={busy || isAdministrator} onChange={allowHostCodeExecution => update({ allowHostCodeExecution })} />
+        </div>
+        <Field label="Sandbox web access" optional hint="Domains the code sandbox may reach, one per line, like pypi.org or https://api.github.com. Leave empty for no network.">
+          {control => (
+            <textarea {...control} rows={3} className={`${input} font-mono text-xs`} disabled={busy} spellCheck={false}
+              placeholder="pypi.org"
+              value={(draft.sandboxAllowedDomains ?? []).join('\n')}
+              onChange={event => update({ sandboxAllowedDomains: event.target.value.split(/\r?\n/) })} />
+          )}
+        </Field>
       </div>
 
       <Notice notice={notice} />

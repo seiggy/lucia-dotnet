@@ -18,7 +18,7 @@ public partial class KnowledgeViewModel(ShellViewModel shell) : PageViewModel(sh
     public bool IsEmpty => !IsBusy && Items.Count == 0;
 
     public string EmptyText => string.IsNullOrWhiteSpace(Query)
-        ? "Nothing saved yet. Ask Lucia by voice to remember something, like \"remember I take my coffee black\". If you've done that and nothing shows, ask an administrator to link your voice profile under Family."
+        ? "Nothing saved yet. Ask Lucia to remember something, here or by voice, like \"remember I take my coffee black\". To share memories between voice and this app, ask an administrator to link your voice profile under Family."
         : $"Nothing matches \"{Query}\".";
 
     [ObservableProperty]

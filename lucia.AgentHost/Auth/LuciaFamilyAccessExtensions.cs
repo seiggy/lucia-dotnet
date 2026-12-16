@@ -23,8 +23,13 @@ public static class LuciaFamilyAccessExtensions
         services.AddSingleton<MemberPrincipalResolver>();
         services.AddSingleton<ActionBroker>();
         services.AddSingleton<MemberConversationPolicy>();
+        services.AddSingleton<lucia.AgentHost.CodeExecution.ServerCodeSandbox>();
         services.AddSingleton<lucia.AgentHost.Harness.AssistantHarnessRunner>();
         services.AddSingleton<lucia.AgentHost.DeviceTools.DeviceRunRegistry>();
+        services.AddSingleton<lucia.AgentHost.CustomAgents.CustomAgentService>();
+        services.AddSingleton<lucia.AgentHost.Automations.AutomationService>();
+        services.AddSingleton<lucia.AgentHost.DeviceTools.ConversationPages>();
+        services.AddSingleton(sp => new lucia.AgentHost.DeviceTools.DeviceLinkRegistry(sp.GetService<TimeProvider>() ?? TimeProvider.System));
         services.AddSingleton<DevicePairingService>();
         services.AddSingleton(sp => new FamilyMemberService(
             sp.GetRequiredService<IFamilyMemberStore>(),

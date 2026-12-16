@@ -21,4 +21,13 @@ public interface ILlmUsageStore
         string memberId,
         int limit,
         CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// The member's records with timestamps at or after <paramref name="since"/>, newest first, at most <paramref name="limit"/>.
+    /// </summary>
+    Task<IReadOnlyList<LlmUsageRecord>> ListSinceAsync(
+        string memberId,
+        DateTime since,
+        int limit = 50_000,
+        CancellationToken cancellationToken = default);
 }
