@@ -110,6 +110,27 @@ public sealed class DeviceToolTests : IDisposable
     }
 
     [Fact]
+    public async Task AToolCallTheModelWroteAsText_StillReachesTheDevice()
+    {
+        const string Leaked = "Let me check HND too.<tool_call>\n<function=OpenWebPage>\n<parameter=url>\nhttps://www.google.com/travel/flights?q=CLT%20to%20HND\n</parameter>\n</function>\n</tool_call>";
+        var run = new DeviceRun(_adult.Id, "alex-pc", [Tool("OpenWebPage")]);
+        using var model = new StubChatClient([_ => new ChatResponse(new ChatMessage(ChatRole.Assistant, Leaked)), EchoToolResult]);
+        using var coordinator = new lucia.Agents.Providers.LeakedToolCallChatClient(model);
+        var harness = AssistantHarnessFactory.Create(coordinator, [], [], NullLoggerFactory.Instance, [new DeviceToolFunction(Tool("OpenWebPage"))]);
+        Task<AgentResponse> response;
+        using (MemberActionScope.Begin(_adult, _broker))
+        using (DeviceRunScope.Begin(run))
+        {
+            response = Task.Run(() => harness.RunAsync("check the fares"));
+        }
+
+        var call = (await run.NextPromptAsync(CancellationToken.None).AsTask().WaitAsync(TimeSpan.FromSeconds(10))).Call;
+        Assert.Equal("https://www.google.com/travel/flights?q=CLT%20to%20HND", call.Arguments.GetProperty("url").GetString());
+        run.TryComplete(call.CallId, DeviceToolResult.Ok("Opened Google Flights."));
+        Assert.DoesNotContain("<tool_call>", (await response.WaitAsync(TimeSpan.FromSeconds(10))).Text);
+    }
+
+    [Fact]
     public async Task ChildCall_IsRefusedBeforeReachingTheDevice()
     {
         using var coordinator = new StubChatClient([Call("ClickElement"), EchoToolResult]);

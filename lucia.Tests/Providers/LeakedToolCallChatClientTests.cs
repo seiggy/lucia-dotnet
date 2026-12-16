@@ -58,11 +58,30 @@ public sealed class LeakedToolCallChatClientTests
     }
 
     [Fact]
+    public async Task ALeakedCallBesideARealOne_BecomesARealCallToo_WithoutDuplicates()
+    {
+        var real = new FunctionCallContent("call_1", "RunShellCommand", new Dictionary<string, object?> { ["command"] = "Get-Date", ["timeoutSeconds"] = 5 });
+        using var inner = new StubChatClient([_ => new ChatResponse(new ChatMessage(ChatRole.Assistant, [
+            new TextContent("Checking two things.<tool_call>\n<function=RunShellCommand>\n<parameter=command>\nGet-Location\n</parameter>\n</function>\n</tool_call><tool_call>\n<function=RunShellCommand>\n<parameter=command>\nGet-Date\n</parameter>\n<parameter=timeoutSeconds>\n5\n</parameter>\n</function>\n</tool_call>"),
+            real,
+        ]))]);
+        using var client = new LeakedToolCallChatClient(inner);
+
+        var response = await client.GetResponseAsync("go", Tools());
+
+        var calls = response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>().ToList();
+        Assert.Equal(["Get-Date", "Get-Location"], calls.Select(c => c.Arguments!["command"]?.ToString()).Order());
+        Assert.Equal("Checking two things.", response.Text.Trim());
+    }
+
+    [Fact]
     public async Task CallsToToolsNotOffered_AndRepliesWithoutTools_AreLeftAlone()
     {
         const string Text = "<tool_call>\n<function=DeleteEverything>\n</function>\n</tool_call>";
 
-        Assert.Empty((await ReplyAsync(Text, Tools())).Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>());
+        var withTools = await ReplyAsync(Text, Tools());
+        Assert.Empty(withTools.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>());
+        Assert.Equal(Text, withTools.Text);
         Assert.Equal(Text, (await ReplyAsync(Text, null)).Text);
     }
 }

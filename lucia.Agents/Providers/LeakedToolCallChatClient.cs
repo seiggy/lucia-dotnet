@@ -17,10 +17,12 @@ public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : 
     {
         var response = await base.GetResponseAsync(messages, options, cancellationToken).ConfigureAwait(false);
         var offered = options?.Tools?.OfType<AIFunctionDeclaration>().ToDictionary(t => t.Name, StringComparer.Ordinal);
-        if (offered is not { Count: > 0 } || response.Messages.SelectMany(m => m.Contents).Any(c => c is FunctionCallContent))
+        if (offered is not { Count: > 0 })
         {
             return response;
         }
+        // A model can make real calls and write another as text in the same reply; the text one still counts.
+        var made = response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>().Select(Signature).ToHashSet(StringComparer.Ordinal);
 
         var converted = false;
         foreach (var message in response.Messages.Where(m => m.Role == ChatRole.Assistant))
@@ -31,11 +33,12 @@ public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : 
                 {
                     continue;
                 }
-                var calls = ParseCalls(text, offered);
-                if (calls.Count == 0)
+                var parsed = ParseCalls(text, offered);
+                if (parsed.Count == 0)
                 {
                     continue;
                 }
+                var calls = parsed.Where(call => made.Add(Signature(call))).ToList();
                 var before = text[..text.IndexOf("<tool_call>", StringComparison.Ordinal)].Trim();
                 message.Contents.RemoveAt(i);
                 var at = i;
@@ -57,6 +60,10 @@ public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : 
         }
         return response;
     }
+
+    // The tool and its arguments, so a written call that repeats a real one isn't made twice.
+    private static string Signature(FunctionCallContent call) =>
+        call.Name + "|" + string.Join("|", (call.Arguments ?? new Dictionary<string, object?>()).OrderBy(a => a.Key, StringComparer.Ordinal).Select(a => $"{a.Key}={a.Value}"));
 
     private static List<FunctionCallContent> ParseCalls(string text, IReadOnlyDictionary<string, AIFunctionDeclaration> offered)
     {

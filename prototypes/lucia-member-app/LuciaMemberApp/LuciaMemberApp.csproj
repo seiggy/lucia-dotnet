@@ -10,7 +10,7 @@
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX')) or '$(LuciaIos)' == 'true'">$(DesktopTargetFramework);net11.0-ios</TargetFrameworks>
     <Nullable>enable</Nullable>
     <!-- build-release.ps1 overrides this with the release version. -->
-    <Version>0.12.10</Version>
+    <Version>0.13.0</Version>
     <ApplicationManifest Condition="'$(TargetFramework)' != 'net11.0-ios'">app.manifest</ApplicationManifest>
     <!-- The taskbar, Start menu, and Explorer show the exe's icon, not the window's. -->
     <ApplicationIcon Condition="'$(TargetFramework)' != 'net11.0-ios'">Assets\lucia.ico</ApplicationIcon>
