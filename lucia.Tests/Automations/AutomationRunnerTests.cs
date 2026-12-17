@@ -175,6 +175,43 @@ public sealed class AutomationRunnerTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task ARunWhoseDeviceGoesOffline_WaitsAndIsRecordedOnceItResumes()
+    {
+        _links.Register("alex", "alex-pc", "Alex's PC", "windows", null, [Tool("OpenWebPage"), Tool("ReadPage")]);
+        var automation = await CreateOnDeviceAsync();
+        var runs = new DeviceRunRegistry { HibernateAfter = TimeSpan.FromMilliseconds(50) };
+        var runner = new AutomationRunner(
+            async (_, ct) =>
+            {
+                _time.Advance(TimeSpan.FromMinutes(5));
+                var result = await DeviceRunScope.Current!.RequestAsync("ReadPage", JsonDocument.Parse("{}").RootElement, ct);
+                return ProcessingResult.LlmCompleted(new ConversationResponse { Type = "llm", Text = result.Output });
+            },
+            _automations, _members, new ChatHistoryProvider(_memories), _time, NullLogger<AutomationRunner>.Instance, runs, _links);
+
+        var waiting = await runner.RunAsync(automation);
+
+        Assert.Equal("waiting", waiting!.Status);
+        Assert.False(waiting.Unread);
+        var recipe = new DeviceRunRecipe
+        {
+            MemberId = "alex",
+            DeviceId = $"automation:{automation.Id}",
+            From = "automation",
+            ConversationId = waiting.ConversationId,
+            AutomationId = automation.Id,
+            Request = new ConversationRequest { Text = "x", Context = new ConversationContext { ConversationId = waiting.ConversationId } },
+        };
+        await runner.ResumeAsync(automation.Id, recipe, new DeviceRun("alex", recipe.DeviceId, []),
+            _ => Task.FromResult(ProcessingResult.LlmCompleted(new ConversationResponse { Type = "llm", Text = "The kettle is $30." })), CancellationToken.None);
+
+        var recorded = Assert.Single((await _automations.GetAsync("alex", automation.Id))!.Runs);
+        Assert.Equal("reported", recorded.Status);
+        Assert.Equal(waiting.ConversationId, recorded.ConversationId);
+        Assert.Equal("The kettle is $30.", recorded.Summary);
+    }
+
+    [Fact]
     public async Task ARunOnAnOfflineDevice_FailsWithoutRunning()
     {
         var automation = await CreateOnDeviceAsync();
@@ -184,6 +221,52 @@ public sealed class AutomationRunnerTests : IAsyncLifetime
         Assert.Equal("failed", run!.Status);
         Assert.Contains("isn't online", run.Summary);
         Assert.Null(_sent);
+    }
+
+    [Fact]
+    public async Task ARun_StopsAtItsOwnTimeout()
+    {
+        var automation = await _automations.CreateAsync("alex", new AutomationRequest
+        {
+            Name = "Slow", Prompt = "Take your time.", Cron = "0 7 * * *", TimeZone = "UTC", TimeoutMinutes = 15,
+        });
+        Assert.Equal(15, automation.TimeoutMinutes);
+        var runner = new AutomationRunner(
+            async (_, ct) => { await Task.Delay(Timeout.Infinite, ct); return null!; },
+            _automations, _members, new ChatHistoryProvider(_memories), _time, NullLogger<AutomationRunner>.Instance, _runs, _links);
+
+        var running = runner.RunAsync(automation);
+        while (!running.IsCompleted && _time.GetUtcNow() < DateTimeOffset.Parse("2026-12-09T13:00:00Z"))
+        {
+            await Task.Delay(10);
+            _time.Advance(TimeSpan.FromMinutes(1));
+        }
+        var run = await running.WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.Equal("failed", run!.Status);
+        Assert.Contains("15 minutes", run.Summary);
+    }
+
+    [Fact]
+    public async Task ATimeout_IsOneOfThePresets_OrNone()
+    {
+        Assert.Equal(30, (await CreateAsync()).TimeoutMinutes);
+        Assert.Null((await _automations.CreateAsync("alex", new AutomationRequest { Name = "x", Prompt = "y", Cron = "0 7 * * *", TimeZone = "UTC", TimeoutMinutes = null })).TimeoutMinutes);
+        await Assert.ThrowsAsync<ArgumentException>(() => _automations.CreateAsync("alex", new AutomationRequest { Name = "x", Prompt = "y", Cron = "0 7 * * *", TimeZone = "UTC", TimeoutMinutes = 7 }));
+    }
+
+    [Fact]
+    public void SavingMemories_RunsOnlyWhenTheAutomationAllowsIt_WhileReadingAlwaysRuns()
+    {
+        Assert.Contains(AutomationService.ToolCapabilities, t => t.Id == "memory_remember");
+        using (var allowed = AutomationPolicyScope.Begin("Notes", ["memory_remember"], []))
+        {
+            Assert.Null(allowed.Refusal("lucia-assistant", "memory_remember"));
+            Assert.NotNull(allowed.Refusal("lucia-assistant", "memory_forget"));
+        }
+        using var lookOnly = AutomationPolicyScope.Begin("Notes", [], []);
+        Assert.NotNull(lookOnly.Refusal("lucia-assistant", "memory_remember"));
+        Assert.Null(lookOnly.Refusal("lucia-assistant", "memory_search"));
     }
 
     [Fact]

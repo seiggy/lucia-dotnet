@@ -25,7 +25,12 @@ public static class LuciaFamilyAccessExtensions
         services.AddSingleton<MemberConversationPolicy>();
         services.AddSingleton<lucia.AgentHost.CodeExecution.ServerCodeSandbox>();
         services.AddSingleton<lucia.AgentHost.Harness.AssistantHarnessRunner>();
-        services.AddSingleton<lucia.AgentHost.DeviceTools.DeviceRunRegistry>();
+        services.AddSingleton<lucia.AgentHost.DeviceTools.HibernatedRunStore>();
+        services.AddSingleton(sp => new lucia.AgentHost.DeviceTools.DeviceRunRegistry(
+            sp.GetRequiredService<lucia.AgentHost.DeviceTools.HibernatedRunStore>(),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<ILogger<lucia.AgentHost.DeviceTools.DeviceRunRegistry>>()));
+        services.AddSingleton<lucia.AgentHost.DeviceTools.DeviceRunWaker>();
         services.AddSingleton<lucia.AgentHost.CustomAgents.CustomAgentService>();
         services.AddSingleton<lucia.AgentHost.Automations.AutomationService>();
         services.AddSingleton<lucia.AgentHost.DeviceTools.ConversationPages>();

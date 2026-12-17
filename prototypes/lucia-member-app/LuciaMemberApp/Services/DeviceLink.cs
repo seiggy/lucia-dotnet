@@ -108,6 +108,13 @@ public sealed class DeviceLink(ShellViewModel shell)
                     waiting.TrySetResult(linkEvent.Allow == true);
                 }
                 break;
+            case "run" when linkEvent.RunId is { } runId:
+                // A paused run this device started needs it again.
+                if (shell.FindConversation(linkEvent.ConversationId) is { } paused)
+                {
+                    _ = paused.ResumeRunAsync(runId);
+                }
+                break;
             case "tool_call" when linkEvent is { RunId: not null, CallId: not null, Name: not null }:
                 await RunAsync(linkEvent);
                 break;

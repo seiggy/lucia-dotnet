@@ -279,6 +279,13 @@ public sealed class LuciaClient
         return await ReadReplyAsync(request, null, ct);
     }
 
+    /// <summary>A run's next step for this device: what it still has to do, a pause, or the reply. Wakes a paused run.</summary>
+    public async Task<ConversationReply> GetRunStepAsync(string runId, CancellationToken ct = default)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"api/me/conversation/runs/{Uri.EscapeDataString(runId)}");
+        return await ReadReplyAsync(request, null, ct);
+    }
+
     /// <summary>The member's answer to another device's consent request; returns the next step or the reply.</summary>
     public async Task<ConversationReply> AnswerConsentAsync(string runId, string callId, bool allow, CancellationToken ct = default)
     {

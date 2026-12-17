@@ -13,8 +13,18 @@ sealed class Program
     {
         // Velopack's install, update, and uninstall hooks run here and may exit before the UI starts.
         Velopack.VelopackApp.Build().Run();
+        // A second launch brings the running copy forward instead of starting another.
+        using var instance = LuciaMemberApp.Services.SingleInstance.TryClaim(args);
+        if (instance is null)
+        {
+            return;
+        }
+        Instance = instance;
         BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
     }
+
+    /// <summary>This copy's claim; the app listens on it for later launches.</summary>
+    public static LuciaMemberApp.Services.SingleInstance? Instance { get; private set; }
 
     // Avalonia configuration, don't remove; also used by visual designer.
     public static AppBuilder BuildAvaloniaApp()

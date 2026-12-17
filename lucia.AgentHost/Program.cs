@@ -354,6 +354,8 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+// Hooks hibernated device runs up to the registry so they can be woken.
+app.Services.GetService<lucia.AgentHost.DeviceTools.DeviceRunWaker>();
 
 // First, so everything after sees the public scheme, host, and client address.
 app.UseLuciaReverseProxy();

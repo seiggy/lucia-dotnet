@@ -48,6 +48,28 @@ public partial class App : Application
                 desktop.MainWindow = window;
                 Tray = new LuciaMemberApp.Services.TrayHost(this, window, LuciaMemberApp.Services.AppSettings.Load().MinimizeToTray);
             }
+            // Launched again: come to the front (out of the tray if hidden) and take any pairing link it was given.
+            if (Program.Instance is { } instance && desktop.MainWindow is { } shown)
+            {
+                instance.Activated += args => Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    if (Tray is { } tray)
+                    {
+                        tray.Show();
+                    }
+                    else
+                    {
+                        shown.Show();
+                        shown.WindowState = shown.WindowState == WindowState.Minimized ? WindowState.Normal : shown.WindowState;
+                        shown.Activate();
+                    }
+                    if (args.FirstOrDefault(a => a.StartsWith("lucia://", StringComparison.OrdinalIgnoreCase)) is { } link
+                        && shown.DataContext is MainViewModel main)
+                    {
+                        main.OfferPairing(link);
+                    }
+                });
+            }
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime phone)
         {

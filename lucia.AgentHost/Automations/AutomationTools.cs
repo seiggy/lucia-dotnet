@@ -61,6 +61,7 @@ public sealed class AutomationTools
             var agents = (await _definitions.GetEnabledAgentDefinitionsAsync(cancellationToken).ConfigureAwait(false)).Where(d => !d.IsOrchestrator);
             text.Append("Agent ids it can allow or block: ").AppendLine(string.Join(", ", agents.Select(d => d.Id)));
         }
+        text.Append("Tool names it can allow or block: ").AppendLine(string.Join(", ", AutomationService.ToolCapabilities.Select(t => $"{t.Id} ({t.Name.ToLowerInvariant()})")));
         foreach (var device in _links?.List(_memberId) ?? [])
         {
             text.Append("Device ").Append(device.Name).Append(" (id ").Append(device.Id).Append(_links!.IsOnline(device) ? ", online" : ", offline")
@@ -76,11 +77,12 @@ public sealed class AutomationTools
         [Description("A short name, up to 60 characters.")] string name,
         [Description("What Lucia should do on each run, written as the user's request.")] string prompt,
         [Description("Five-field cron: minute hour day-of-month month day-of-week (0 is Sunday). For example \"0 7 * * 1-5\" is 7:00 on weekdays.")] string cron,
-        [Description("Agent ids that may change things, from ListAutomations. Leave empty to only look.")] string[]? allowed = null,
+        [Description("Agent ids or tool names that may change things, from ListAutomations, such as memory_remember to let it save memories. Leave empty to only look.")] string[]? allowed = null,
         [Description("Agent ids or tool names it must never use.")] string[]? blocked = null,
         [Description("A linked device id from ListAutomations, when the run needs that device's tools.")] string? deviceId = null,
         [Description("The device's tool names it may use, from ListAutomations.")] string[]? deviceTools = null,
         [Description("Websites the device's browser may open, such as example.com.")] string[]? sites = null,
+        [Description("Minutes a run may work before it is stopped: 15, 30, 60, 120 or 240. Leave empty for the default of 30; pass 0 for no limit.")] int? timeoutMinutes = null,
         CancellationToken cancellationToken = default)
     {
         try
@@ -96,13 +98,14 @@ public sealed class AutomationTools
                 DeviceId = deviceId,
                 DeviceTools = deviceTools ?? [],
                 Sites = sites ?? [],
+                TimeoutMinutes = timeoutMinutes switch { null => AutomationService.DefaultTimeoutMinutes, 0 => null, var m => m },
             }, cancellationToken).ConfigureAwait(false);
             return $"Created \"{automation.Name}\" (id {automation.Id}). It first runs {automation.NextRunAt?.ToString("u", CultureInfo.InvariantCulture)} ({automation.TimeZone} schedule). "
                 + (automation.Allowed.Count + automation.DeviceTools.Count == 0 ? "It can only look." : $"It may use: {string.Join(", ", [.. automation.Allowed, .. automation.DeviceTools])}.");
         }
         catch (ArgumentException ex)
         {
-            return $"Not created: {ex.Message} Use a five-field cron expression.";
+            return $"Not created: {ex.Message}";
         }
     }
 

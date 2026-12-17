@@ -68,6 +68,12 @@ public partial class AutomationsViewModel : PageViewModel
 
     public bool ShowReasoning => Model.SupportsReasoning;
 
+    public IReadOnlyList<TimeoutOption> TimeoutChoices => TimeoutOption.All;
+
+    /// <summary>How long a run may work; time paused waiting on you or a device doesn't count.</summary>
+    [ObservableProperty]
+    private TimeoutOption _timeout = TimeoutOption.For(TimeoutOption.DefaultMinutes);
+
     public ScheduleBuilderViewModel Schedule { get; } = new();
 
     /// <summary>The coming week, a tile per day.</summary>
@@ -189,6 +195,7 @@ public partial class AutomationsViewModel : PageViewModel
         Agent = Shell.Agents.FirstOrDefault(a => a.Id == automation?.AgentId) ?? CustomAgentInfo.None;
         Model = Shell.Models.FirstOrDefault(m => m.Id == automation?.ModelProviderId) ?? ModelOption.ChatDefault;
         Reasoning = ReasoningOption.All.FirstOrDefault(r => r.Value == automation?.Reasoning) ?? ReasoningOption.All[0];
+        Timeout = TimeoutOption.For(automation is null ? TimeoutOption.DefaultMinutes : automation.TimeoutMinutes);
         Schedule.Load(automation?.Cron ?? "0 7 * * 1-5");
         LoadDevices(_linkedDevices, automation?.DeviceId, automation?.DeviceTools ?? []);
         SitesText = string.Join(Environment.NewLine, automation?.Sites ?? []);
@@ -236,6 +243,7 @@ public partial class AutomationsViewModel : PageViewModel
             deviceId = Device.Id,
             deviceTools = DeviceTools.Where(t => t.IsOn).Select(t => t.Name),
             sites = SitesText.Split([',', '\n', '\r', ' '], StringSplitOptions.RemoveEmptyEntries),
+            timeoutMinutes = Timeout.Minutes,
         });
         IsEditing = false;
         await LoadAsync();
@@ -260,6 +268,7 @@ public partial class AutomationsViewModel : PageViewModel
             deviceId = a.DeviceId,
             deviceTools = a.DeviceTools ?? [],
             sites = a.Sites ?? [],
+            timeoutMinutes = a.TimeoutMinutes,
         });
         await LoadAsync();
     });

@@ -18,7 +18,6 @@ public static partial class AssistantHarnessFactory
 
     public const string TelemetrySourceName = "lucia.Harness";
 
-    public const int MaximumIterations = 8;
 
     private const string Instructions = """
         You are Lucia, a household assistant. Answer directly when you can.
@@ -109,7 +108,8 @@ public static partial class AssistantHarnessFactory
             HarnessInstructions = deviceTools is { Count: > 0 } ? $"{instructions}{Environment.NewLine}{DeviceInstructions}{ShellInstructions(deviceShell)}" : instructions,
             ChatOptions = new ChatOptions { Tools = tools },
             AIContextProviders = contextProviders,
-            MaximumIterationsPerRequest = MaximumIterations,
+            // No round limit: a person can stop a chat, and an automation has its own run timeout.
+            MaximumIterationsPerRequest = int.MaxValue,
             OpenTelemetrySourceName = TelemetrySourceName,
             DisableFileMemory = true,
             DisableWebSearch = true,

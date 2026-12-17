@@ -49,15 +49,13 @@ public static partial class ConversationApi
         endpoints.MapPost("/api/me/conversation/runs/{runId}/consent", PostConsentAnswerAsync)
             .RequireAuthorization(LuciaAuthorization.MemberPolicy)
             .WithTags("Family Member");
-        endpoints.MapDelete("/api/me/conversation/runs/{runId}", (string runId, HttpContext httpContext, [FromServices] DeviceRunRegistry runs) =>
-            {
-                if (runs.Get(runId, MemberIdOf(httpContext)) is not { } handle)
-                {
-                    return Results.NotFound();
-                }
-                runs.Stop(handle);
-                return Results.NoContent();
-            })
+        endpoints.MapDelete("/api/me/conversation/runs/{runId}", async (string runId, HttpContext httpContext, [FromServices] DeviceRunRegistry runs, CancellationToken ct) =>
+                await runs.StopAsync(runId, MemberIdOf(httpContext), ct).ConfigureAwait(false) ? Results.NoContent() : Results.NotFound())
+            .RequireAuthorization(LuciaAuthorization.MemberPolicy)
+            .WithTags("Family Member");
+        // The run's next step for the device that started it, waking it if it hibernated: what it still
+        // has to do (run a call or answer a consent request), a pause, or the reply.
+        endpoints.MapGet("/api/me/conversation/runs/{runId}", GetDeviceStepAsync)
             .RequireAuthorization(LuciaAuthorization.MemberPolicy)
             .WithTags("Family Member");
 
@@ -85,7 +83,7 @@ public static partial class ConversationApi
         [FromServices] DeviceRunRegistry runs,
         CancellationToken ct)
     {
-        if (runs.Get(runId, MemberIdOf(httpContext)) is not { } handle)
+        if (await runs.GetAsync(runId, MemberIdOf(httpContext), ct).ConfigureAwait(false) is not { } handle)
         {
             httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
             await httpContext.Response.WriteAsJsonAsync(new { error = "That run has ended. Ask again." }, ct).ConfigureAwait(false);
@@ -117,7 +115,7 @@ public static partial class ConversationApi
         [FromServices] DeviceLinkRegistry links,
         CancellationToken ct)
     {
-        if (runs.Get(runId, MemberIdOf(httpContext)) is not { } handle)
+        if (await runs.GetAsync(runId, MemberIdOf(httpContext), ct).ConfigureAwait(false) is not { } handle)
         {
             httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
             await httpContext.Response.WriteAsJsonAsync(new { error = "That run has ended. Ask again." }, ct).ConfigureAwait(false);
@@ -134,9 +132,36 @@ public static partial class ConversationApi
         await WriteDeviceStepAsync(httpContext, runs, handle, ct).ConfigureAwait(false);
     }
 
-    private static async Task WriteDeviceStepAsync(HttpContext httpContext, DeviceRunRegistry runs, DeviceRunHandle handle, CancellationToken ct)
+    private static async Task GetDeviceStepAsync(string runId, HttpContext httpContext, [FromServices] DeviceRunRegistry runs, CancellationToken ct)
     {
-        var step = await runs.NextStepAsync(handle, ct).ConfigureAwait(false);
+        if (await runs.GetAsync(runId, MemberIdOf(httpContext), ct).ConfigureAwait(false) is not { } handle)
+        {
+            httpContext.Response.StatusCode = StatusCodes.Status404NotFound;
+            await httpContext.Response.WriteAsJsonAsync(new { error = "That run has ended." }, ct).ConfigureAwait(false);
+            return;
+        }
+        await WriteDeviceStepAsync(httpContext, runs, handle, ct).ConfigureAwait(false);
+    }
+
+    private static async Task WriteDeviceStepAsync(HttpContext httpContext, DeviceRunRegistry runs, DeviceRunHandle handle, CancellationToken ct) =>
+        await WriteDeviceStepAsync(httpContext, handle, await runs.NextStepAsync(handle, ct).ConfigureAwait(false), ct).ConfigureAwait(false);
+
+    private static async Task WriteDeviceStepAsync(HttpContext httpContext, DeviceRunHandle handle, DeviceRunStep step, CancellationToken ct)
+    {
+        if (step.Waiting is { } waiting)
+        {
+            var name = httpContext.RequestServices.GetRequiredService<DeviceLinkRegistry>().Find(handle.Run.MemberId, waiting.DeviceId)?.Name ?? "your other device";
+            await httpContext.Response.WriteAsJsonAsync(new
+            {
+                type = "waiting",
+                runId = handle.Run.Id,
+                conversationId = step.Result?.ConversationId ?? handle.Recipe?.ConversationId,
+                text = waiting.ConsentAction is not null || waiting.DeviceId == handle.Run.DeviceId
+                    ? "Paused until you answer. Lucia will carry on from here when you do."
+                    : $"Paused until {name} is back online. Lucia will finish this here when it is.",
+            }, ct).ConfigureAwait(false);
+            return;
+        }
         if (step.Prompt is { IsConsent: true } consent)
         {
             var device = httpContext.RequestServices.GetRequiredService<DeviceLinkRegistry>().Find(handle.Run.MemberId, consent.Call.DeviceId);
@@ -243,21 +268,29 @@ public static partial class ConversationApi
                 : [.. offered.Where(tool => !HostCodeExecution.IsHostCodeTool(tool.Name))];
             var shell = !tools.Any(t => t.Name == "RunShellCommand") ? null : remoteNames.Contains("RunShellCommand") ? target!.Shell : device.Shell;
             var from = device.Name ?? links.Find(memberId, device.Id)?.Name ?? device.Id;
-            var conversationId = request.Context.ConversationId;
-            DeviceRun? run = null;
-            run = new DeviceRun(memberId, device.Id, tools)
+            var recipe = new DeviceRunRecipe
             {
-                Shell = shell,
+                MemberId = memberId,
+                DeviceId = device.Id,
+                Request = memberRequest,
+                From = from,
+                ConversationId = request.Context.ConversationId,
+                Tools = tools,
                 RemoteTools = remoteNames.ToDictionary(name => name, _ => target!.Id, StringComparer.Ordinal),
-                Dispatch = (deviceId, call) => links.Publish(memberId, deviceId, DeviceLinkEvent.ForCall(run!.Id, call, from, conversationId)),
-                PageOpened = (chat, url) => serviceProvider.GetRequiredService<lucia.AgentHost.DeviceTools.ConversationPages>().Remember(memberId, chat, url),
+                Shell = shell,
+                ModelProviderId = request.ModelProviderId is { Length: > 0 } chosenModel ? chosenModel : null,
+                Reasoning = request.ReasoningEffort,
             };
+            var run = recipe.Create(links, serviceProvider.GetRequiredService<lucia.AgentHost.DeviceTools.ConversationPages>(), runs.HibernateAfter);
             var handle = runs.Start(run, async runCt =>
             {
                 var processed = await processor.ProcessAsync(memberRequest, runCt).ConfigureAwait(false);
-                ShareSession(links, memberId, processed.ConversationId, device.Id, target?.Id ?? device.Id);
+                if (run.Hibernated is null)
+                {
+                    ShareSession(links, memberId, processed.ConversationId, device.Id, target?.Id ?? device.Id);
+                }
                 return processed;
-            });
+            }, recipe);
             await WriteDeviceStepAsync(httpContext, runs, handle, ct).ConfigureAwait(false);
             return;
         }

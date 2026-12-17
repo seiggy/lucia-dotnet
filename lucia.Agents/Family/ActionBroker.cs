@@ -60,6 +60,10 @@ public sealed partial class ActionBroker(
         return outcome;
     }
 
+    /// <summary>The audit record with this id, for a call finished after its run was resumed.</summary>
+    public Task<ActionRecord?> FindAsync(string actionId, CancellationToken cancellationToken = default) =>
+        actions.GetAsync(actionId, cancellationToken);
+
     /// <summary>
     /// Records the result of an approved action claimed by <see cref="AuthorizeToolAsync"/>.
     /// </summary>

@@ -29,6 +29,7 @@ public sealed class ChatMessageViewModel(string text, bool isUser, string kind =
         "command" => "Ran a home command",
         "refused" => "Not done",
         "error" => "Couldn't finish",
+        "waiting" => "Paused",
         _ => NeedsInput ? "Lucia is waiting for your answer" : null,
     };
 

@@ -685,9 +685,9 @@ public partial class ShellViewModel : ViewModelBase
             }
         }
 
-        // Archived on another device: drop it unless it's open or Lucia is mid-reply.
+        // Archived on another device: drop it unless it's open, Lucia is mid-reply, or its run is paused (it has no history yet).
         var listed = sessions.Select(s => s.ConversationId).ToHashSet(StringComparer.Ordinal);
-        foreach (var gone in Conversations.Where(c => c.ConversationId is { } id && !listed.Contains(id) && c != ActiveConversation && !c.IsSending).ToList())
+        foreach (var gone in Conversations.Where(c => c.ConversationId is { } id && !listed.Contains(id) && c != ActiveConversation && !c.IsSending && !c.IsPaused).ToList())
         {
             Conversations.Remove(gone);
         }

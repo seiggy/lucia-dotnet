@@ -63,7 +63,7 @@ public static class AutomationsApi
                 .Where(a => !a.IsOrchestrator)
                 .Select(a => new { id = a.Id, name = string.IsNullOrWhiteSpace(a.DisplayName) ? a.Name : a.DisplayName, description = a.Description })
                 .OrderBy(a => a.name, StringComparer.CurrentCultureIgnoreCase);
-            return Results.Ok(agents);
+            return Results.Ok(agents.Concat(AutomationService.ToolCapabilities.Select(t => new { id = t.Id, name = t.Name, description = t.Description })));
         });
 
         return endpoints;

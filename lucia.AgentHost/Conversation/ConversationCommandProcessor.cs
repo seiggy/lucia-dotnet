@@ -516,6 +516,11 @@ public sealed partial class ConversationCommandProcessor
             using var memoryScope = UserMemoryScope.Begin(memoryOwner, request.Text);
             var profile = customAgent is null ? null : new HarnessAgentProfile(customAgent.Name, customAgent.Instructions);
             var response = await _harness!.RunAsync(prompt, attachments, profile, ct).ConfigureAwait(false);
+            if (DeviceRunScope.Current?.Hibernated is not null)
+            {
+                // Paused on a person or an offline device: history and the trace wait for the finished reply.
+                return ProcessingResult.LlmCompleted(new ConversationResponse { Type = "waiting", Text = string.Empty, ConversationId = conversationId });
+            }
             text = response.Text;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

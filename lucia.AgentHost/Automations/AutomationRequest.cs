@@ -30,4 +30,8 @@ public sealed record AutomationRequest
     public IReadOnlyList<string> DeviceTools { get; init; } = [];
 
     /// <summary>The only sites the device's browser may open, subdomains included.</summary>
-    public IReadOnlyList<string> Sites { get; init; } = [];}
+    public IReadOnlyList<string> Sites { get; init; } = [];
+
+    /// <summary>Minutes a run may work: one of <see cref="AutomationService.TimeoutPresets"/>, or null for no limit.</summary>
+    public int? TimeoutMinutes { get; init; } = AutomationService.DefaultTimeoutMinutes;
+}

@@ -62,13 +62,33 @@ public sealed class DeviceToolFunction(DeviceToolDeclaration declaration) : AIFu
             .RequestAsync(Name, JsonSerializer.SerializeToElement(new Dictionary<string, object?>(arguments), AIJsonUtilities.DefaultOptions), cancellationToken)
             .ConfigureAwait(false);
 
+        if (result.Status == DeviceToolResult.HibernatedStatus && run.Hibernated is { } parked)
+        {
+            // Stop the agent here; the host saves the run and finishes this call when it resumes.
+            parked.RecordId = record?.Id;
+            if (FunctionInvokingChatClient.CurrentContext is { } context)
+            {
+                parked.ModelCallId = context.CallContent.CallId;
+                context.Terminate = true;
+            }
+            return result.Output;
+        }
+
+        return await FinishAsync(run, scope, Name, record, arguments.TryGetValue("url", out var opened) ? opened?.ToString() : null, result).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Records the call's result on its audit record, remembers a page it opened, and says what
+    /// happened in words for the model. Used when the call returns and when a hibernated run resumes.
+    /// </summary>
+    public static async Task<string> FinishAsync(DeviceRun run, MemberActionScope scope, string name, ActionRecord? record, string? url, DeviceToolResult result)
+    {
         if (record is not null)
         {
             await scope.Broker.CompleteAsync(record, result.Succeeded, $"{result.Status}: {result.Output}", CancellationToken.None).ConfigureAwait(false);
         }
 
-        if (result.Status == DeviceToolResult.OkStatus && Name == OpenWebPageTool && scope.ConversationId is { } conversationId
-            && arguments.TryGetValue("url", out var opened) && opened?.ToString() is { Length: > 0 } page)
+        if (result.Status == DeviceToolResult.OkStatus && name == OpenWebPageTool && scope.ConversationId is { } conversationId && url is { Length: > 0 } page)
         {
             run.PageOpened?.Invoke(conversationId, page);
         }
@@ -81,4 +101,3 @@ public sealed class DeviceToolFunction(DeviceToolDeclaration declaration) : AIFu
         };
     }
 }
-

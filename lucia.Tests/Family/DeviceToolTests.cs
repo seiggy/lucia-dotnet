@@ -131,6 +131,56 @@ public sealed class DeviceToolTests : IDisposable
     }
 
     [Fact]
+    public async Task ARunKeepsCallingTools_UntilTheModelAnswers()
+    {
+        const int Rounds = 40;
+        using var model = new StubChatClient(Enumerable.Range(0, Rounds + 1).Select(i => (Func<StubChatClient.InvocationContext, ChatResponse>)(_ => i < Rounds
+            ? new ChatResponse(new ChatMessage(ChatRole.Assistant, [new FunctionCallContent($"call-{i}", "Ping")]))
+            : new ChatResponse(new ChatMessage(ChatRole.Assistant, "Done.")))));
+        var ping = AIFunctionFactory.Create(() => "pong", "Ping");
+        var harness = AssistantHarnessFactory.Create(model, [], [], NullLoggerFactory.Instance, serverTools: [ping]);
+
+        var response = await harness.RunAsync("keep going");
+
+        Assert.Equal(Rounds + 1, model.InvocationCount);
+        Assert.Equal("Done.", response.Text);
+    }
+
+    [Fact]
+    public async Task ACallLeftWaiting_HibernatesTheRun_ThenTheRebuiltRunCarriesOnWithItsRealResult()
+    {
+        using var model = new StubChatClient([Call("ClickElement"), EchoToolResult]);
+        var harness = AssistantHarnessFactory.Create(model, [], [], NullLoggerFactory.Instance, [new DeviceToolFunction(Tool("ClickElement"))]);
+        var first = new DeviceRun(_adult.Id, "alex-pc", [Tool("ClickElement")]) { HibernateAfter = TimeSpan.FromMilliseconds(50) };
+        using (MemberActionScope.Begin(_adult, _broker))
+        using (DeviceRunScope.Begin(first))
+        {
+            await HarnessContinuation.RunAsync(harness, new ChatMessage(ChatRole.User, "click it"), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        var parked = first.Hibernated!;
+        Assert.Equal(1, model.InvocationCount);
+        Assert.NotNull(parked.RecordId);
+        var saved = JsonSerializer.SerializeToElement(first.SavedMessages, AIJsonUtilities.DefaultOptions)
+            .Deserialize<List<ChatMessage>>(AIJsonUtilities.DefaultOptions)!;
+        Assert.Contains(saved.SelectMany(m => m.Contents).OfType<FunctionCallContent>(), c => c.CallId == parked.ModelCallId);
+
+        var restored = new DeviceToolCall(parked.Name, parked.Arguments, parked.CallId) { DeviceId = parked.DeviceId, RecordId = parked.RecordId, ModelCallId = parked.ModelCallId };
+        var second = new DeviceRun(_adult.Id, "alex-pc", [Tool("ClickElement")]) { Id = first.Id, Resuming = restored, SavedMessages = saved };
+        second.Restore(restored);
+        Assert.True(second.TryComplete(parked.CallId, DeviceToolResult.Ok("Clicked.")));
+        AgentResponse resumed;
+        using (MemberActionScope.Begin(_adult, _broker))
+        using (DeviceRunScope.Begin(second))
+        {
+            resumed = await HarnessContinuation.RunAsync(harness, new ChatMessage(ChatRole.User, "ignored"), CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(10));
+        }
+
+        Assert.Equal("Clicked.", resumed.Text);
+        Assert.Equal(ActionStatus.Succeeded, (await _actions.GetAsync(parked.RecordId!))!.Status);
+    }
+
+    [Fact]
     public async Task ChildCall_IsRefusedBeforeReachingTheDevice()
     {
         using var coordinator = new StubChatClient([Call("ClickElement"), EchoToolResult]);

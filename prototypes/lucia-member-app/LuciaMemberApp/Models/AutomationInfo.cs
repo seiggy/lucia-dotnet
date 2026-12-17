@@ -17,4 +17,5 @@ public sealed record AutomationInfo(
     IReadOnlyList<AutomationRunInfo> Runs,
     string? DeviceId = null,
     IReadOnlyList<string>? DeviceTools = null,
-    IReadOnlyList<string>? Sites = null);
+    IReadOnlyList<string>? Sites = null,
+    int? TimeoutMinutes = TimeoutOption.DefaultMinutes);

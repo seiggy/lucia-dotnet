@@ -24,6 +24,7 @@ public partial class AutomationRowViewModel(AutomationInfo automation, string sc
     {
         "quiet" => "Nothing to report",
         "failed" => "Failed",
+        "waiting" => "Paused until its device is back",
         _ => LastRun.Refused.Count > 0 ? $"Needs you: {LastRun.Refused.Count} action(s) held" : "Has a report",
     };
 
@@ -31,7 +32,7 @@ public partial class AutomationRowViewModel(AutomationInfo automation, string sc
     {
         "quiet" => "positive",
         "failed" => "negative",
-        "reported" => "pending",
+        "reported" or "waiting" => "pending",
         _ => string.Empty,
     };
 
@@ -39,7 +40,7 @@ public partial class AutomationRowViewModel(AutomationInfo automation, string sc
 
     public bool IsFailed => LastRun?.Status == "failed";
 
-    public bool IsReported => LastRun?.Status == "reported";
+    public bool IsReported => LastRun?.Status is "reported" or "waiting";
 
     public bool CanOpenLastRun => LastRun is { ConversationId: not null } && !IsQuiet;
 

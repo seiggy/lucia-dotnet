@@ -431,7 +431,7 @@
           <Grid Classes="formRow" ColumnDefinitions="208,*" RowDefinitions="Auto,Auto">
             <StackPanel Classes="rowHead" Spacing="4">
               <TextBlock Classes="rowTitle" Text="Runs as" />
-              <TextBlock Classes="rowHelp" Text="One of your agents, and the model it thinks with. The defaults are Lucia and your chat model." />
+              <TextBlock Classes="rowHelp" Text="One of your agents, the model it thinks with, and how long a run may work. Time paused waiting on you or a device doesn't count." />
             </StackPanel>
             <WrapPanel Classes="rowBody" ItemSpacing="16" LineSpacing="14">
               <StackPanel Spacing="6" Width="220">
@@ -455,6 +455,14 @@
                 <ComboBox ItemsSource="{Binding ReasoningChoices}" SelectedItem="{Binding Reasoning}" HorizontalAlignment="Stretch" AutomationProperties.Name="Reasoning">
                   <ComboBox.ItemTemplate>
                     <DataTemplate x:DataType="m:ReasoningOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
+                  </ComboBox.ItemTemplate>
+                </ComboBox>
+              </StackPanel>
+              <StackPanel Spacing="6" Width="220">
+                <TextBlock Classes="label" Text="Time limit" />
+                <ComboBox ItemsSource="{Binding TimeoutChoices}" SelectedItem="{Binding Timeout}" HorizontalAlignment="Stretch" AutomationProperties.Name="Time limit">
+                  <ComboBox.ItemTemplate>
+                    <DataTemplate x:DataType="m:TimeoutOption"><TextBlock Text="{Binding Label}" /></DataTemplate>
                   </ComboBox.ItemTemplate>
                 </ComboBox>
               </StackPanel>

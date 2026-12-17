@@ -75,13 +75,20 @@ public sealed class LeakedToolCallChatClientTests
     }
 
     [Fact]
-    public async Task CallsToToolsNotOffered_AndRepliesWithoutTools_AreLeftAlone()
+    public async Task ACallToAToolNotOffered_BecomesACall_SoTheModelHearsItWasNotFound()
     {
-        const string Text = "<tool_call>\n<function=DeleteEverything>\n</function>\n</tool_call>";
+        var response = await ReplyAsync("<tool_call>\n<function=SearchMcpTools>\n</function>\n</tool_call>", Tools());
 
-        var withTools = await ReplyAsync(Text, Tools());
-        Assert.Empty(withTools.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>());
-        Assert.Equal(Text, withTools.Text);
-        Assert.Equal(Text, (await ReplyAsync(Text, null)).Text);
+        Assert.Equal("SearchMcpTools", Assert.Single(response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>()).Name);
+        Assert.DoesNotContain("<tool_call>", response.Text);
+    }
+
+    [Fact]
+    public async Task WhenNoToolsAreOffered_TheMarkupIsDropped_AndTheProseStays()
+    {
+        var response = await ReplyAsync("Google Flights is rendering.<tool_call>\n<function=RunShellCommand>\n<parameter=command>\nGet-Date\n</parameter>\n</function>\n</tool_call>", null);
+
+        Assert.Empty(response.Messages.SelectMany(m => m.Contents).OfType<FunctionCallContent>());
+        Assert.Equal("Google Flights is rendering.", response.Text);
     }
 }

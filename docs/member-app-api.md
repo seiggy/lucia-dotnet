@@ -423,16 +423,16 @@ Nobody is watching a scheduled run, so it has its own permissions:
 
 Each run gets a new chat. Following up in that chat keeps the automation's device tools and sites pre-approved in the member app, so those calls run without a consent card; anything else asks as usual. The agent is asked to reply `NOTHING_TO_REPORT` when nothing needs the member. Lucia archives that chat and records the run as `quiet`. Any other reply, a held action, or a failure leaves the chat in `GET /api/me/sessions` with `unread: true`.
 
-The server checks for due automations every 30 seconds and runs them one at a time.
+The server checks for due automations every 30 seconds and runs them one at a time. A run has no cap on tool rounds. Its `timeoutMinutes` limit stops it instead: 15, 30 (the default), 60, 120 or 240 minutes, or `null` for no limit. Time a run spends hibernated doesn't count.
 
 #### Running on a device
 
-An automation with a `deviceId` can use that linked device's tools. Lucia must be open there when it runs; otherwise the run fails and says so.
+An automation with a `deviceId` can use that linked device's tools. Lucia must be open there when a run starts; otherwise the run fails and says so.
 
 - The run is offered only the tools in `deviceTools`, and they run without a consent card. The device's owner policy and the administrator's code-execution setting still apply.
 - The device's browser may open only `sites` and their subdomains. Lucia checks an `OpenWebPage` address before sending it. The app refuses page tools on any other site, and a page that redirects off the list doesn't return its content. With no sites listed, it can't open any page.
 - The device gets the call as a `tool_call` event with `allowedSites`. When it asks for consent, the server answers yes straight away, because the automation's permissions already decided the call.
-- A run on a device stops after 30 minutes.
+- If the device goes offline mid-run, the run [hibernates](#hibernated-runs) and its run shows as `waiting`. When the device is back, Lucia sends it the call and the run carries on. The final run then replaces the `waiting` one.
 
 #### Asking the assistant
 
@@ -470,7 +470,7 @@ The V2 assistant has `ListAutomations`, `CreateAutomation`, and `DeleteAutomatio
 
 ### `POST /api/me/automations` and `PUT /api/me/automations/{id}`
 
-Send `name` (1 to 60 characters), `prompt` (up to 4,000), `cron`, and `timeZone`, plus optional `enabled`, `agentId`, `modelProviderId`, `reasoning`, `allowed`, `blocked`, `deviceId`, `deviceTools`, and `sites`. `sites` accepts hosts or URLs; Lucia keeps each one's host. `cron` has five fields (minute, hour, day of month, month, day of week, with 0 for Sunday). `timeZone` is an IANA name such as `America/Chicago`, and the schedule follows its daylight saving changes. Returns the automation, 400 with an `error` for a bad schedule, time zone, or field, or 404 when it isn't the member's.
+Send `name` (1 to 60 characters), `prompt` (up to 4,000), `cron`, and `timeZone`, plus optional `enabled`, `agentId`, `modelProviderId`, `reasoning`, `allowed`, `blocked`, `deviceId`, `deviceTools`, `sites`, and `timeoutMinutes` (15, 30, 60, 120, 240, or `null` for no limit; 30 when left out). `sites` accepts hosts or URLs; Lucia keeps each one's host. `cron` has five fields (minute, hour, day of month, month, day of week, with 0 for Sunday). `timeZone` is an IANA name such as `America/Chicago`, and the schedule follows its daylight saving changes. Returns the automation, 400 with an `error` for a bad schedule, time zone, or field, or 404 when it isn't the member's.
 
 ### `POST /api/me/automations/preview`
 
@@ -490,10 +490,11 @@ Marks an automation run's chat as read. Returns 204, or 404 when no unread run h
 
 ### `GET /api/me/capabilities`
 
-What an automation can pre-approve or block: each enabled agent except the orchestrator. Device tools are chosen per device, from `GET /api/me/devices`.
+What an automation can pre-approve or block: each enabled agent except the orchestrator, then the memory tools `memory_remember` and `memory_forget`. Reading memories is read-only and always allowed. Device tools are chosen per device, from `GET /api/me/devices`.
 
 ```json
-[{ "id": "light-agent", "name": "Lights", "description": "Controls lights and scenes" }]
+[{ "id": "light-agent", "name": "Lights", "description": "Controls lights and scenes" },
+ { "id": "memory_remember", "name": "Save memories", "description": "Saves a fact or preference to your personal memory when the prompt asks it to." }]
 ```
 
 ## Meetings
@@ -590,7 +591,27 @@ When the assistant calls a device tool, the reply is a tool call instead of an a
 }
 ```
 
-Run it, then post the result. The reply is the next tool call or the final answer. A parked call has no timeout: the server waits until the device posts a result or the member stops the run, because a consent card can sit unseen for hours. A run the app abandons is cleared after a week.
+Run it, then post the result. The reply is the next tool call or the final answer. A run has no cap on tool rounds; the member can stop it.
+
+#### Hibernated runs
+
+A call can wait on a person, such as a consent card nobody has answered, or on a device that's offline. If it's still waiting after 2 minutes, the run hibernates. The server saves the run's messages and the parked call to storage, then drops the run from memory. If the app was waiting on the reply, it gets:
+
+```json
+{ "type": "waiting", "runId": "5d1f...", "conversationId": "c7e1...", "text": "Paused until Alex's PC is back online. Lucia will finish this here when it is." }
+```
+
+Any of these wakes the run with the same `runId`, and it carries on where it stopped:
+
+- posting the call's result or consent answer;
+- the device the call is for registering again;
+- `GET /api/me/conversation/runs/{runId}`.
+
+When a woken run needs the device that started it, that device gets a `run` event. When the run finishes, its reply lands in the chat's history, and every device hears a `session` event. A hibernated run survives a server restart. It's deleted when it finishes or is stopped, and after a week.
+
+### `GET /api/me/conversation/runs/{runId}`
+
+The run's next step for the device that started it, waking a hibernated run: a call to run, a consent request to answer, `waiting`, or the final reply. Returns 404 when the run has ended.
 
 ### `POST /api/me/conversation/runs/{runId}/results`
 
@@ -602,13 +623,13 @@ Run it, then post the result. The reply is the next tool call or the final answe
 
 | Status | Meaning |
 | --- | --- |
-| 200 | The next tool call or the final reply. |
-| 404 | The run ended: it finished, was stopped, the server restarted, or the app abandoned it for a week. |
+| 200 | The next tool call, `waiting`, or the final reply. |
+| 404 | The run ended: it finished or was stopped, the server restarted before it hibernated, or it went a week without an answer. |
 | 409 | That call isn't waiting for a result. |
 
 ### `DELETE /api/me/conversation/runs/{runId}`
 
-Stops the run. A call waiting for the device is released, and the assistant does nothing else. Returns 204.
+Stops the run, whether it's running or hibernated. A call waiting for the device is released, and the assistant does nothing else. Returns 204.
 
 ### Using another of the member's devices
 
@@ -637,6 +658,7 @@ Waits up to `wait` seconds (at most 30) and returns the device's events, or `[]`
 | `session` | `conversationId` | A chat changed on another device. Refresh it. |
 | `tool_call` | `runId`, `callId`, `name`, `arguments`, `from`, `conversationId` | Run the call under its own device policy, then post the result. If it needs the member's yes, ask for it first (below). |
 | `consent_answer` | `runId`, `callId`, `allow` | The member answered on the device they're using. Run the call if `allow` is true; otherwise the server has already declined it. |
+| `run` | `runId`, `conversationId` | A run this device started woke up and needs it again. Fetch `GET /api/me/conversation/runs/{runId}` and carry on, unless the device is already handling that run. |
 
 #### `POST /api/me/devices/{deviceId}/runs/{runId}/consent`
 
@@ -674,7 +696,7 @@ If that device is online, its tools join the run. Their descriptions say which d
 { "callId": "9a2c...", "allow": true }
 ```
 
-The member's answer. The other device hears it as `consent_answer`, and the reply is the run's next step or final answer, like posting a result. A call for a device that isn't online fails at once with a message the assistant can relay, instead of waiting.
+The member's answer. The other device hears it as `consent_answer`, and the reply is the run's next step or final answer, like posting a result. A call for a device that isn't online waits for it: the run [hibernates](#hibernated-runs), and the call goes out when that device registers again.
 
 ### Who may use what
 

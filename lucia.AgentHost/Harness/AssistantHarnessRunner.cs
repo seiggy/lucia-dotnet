@@ -78,9 +78,11 @@ public sealed class AssistantHarnessRunner(
         var agent = AssistantHarnessFactory.Create(
             client, capabilities, tracing.AIContextProviders, loggerFactory, deviceTools, meetingSearch, DeviceRunScope.Current?.Shell, serverTools,
             model?.ContextWindowTokens, model?.MaxOutputTokens, agentProfile);
-        return attached is null
-            ? await agent.RunAsync(prompt, cancellationToken: cancellationToken).ConfigureAwait(false)
-            : await agent.RunAsync(new ChatMessage(ChatRole.User, [new TextContent(prompt), .. attached]), cancellationToken: cancellationToken).ConfigureAwait(false);
+
+        // A rebuilt run waits for the call it hibernated on, then carries on from its saved messages.
+        return await HarnessContinuation.RunAsync(agent,
+            attached is null ? new ChatMessage(ChatRole.User, prompt) : new ChatMessage(ChatRole.User, [new TextContent(prompt), .. attached]),
+            cancellationToken).ConfigureAwait(false);
     }
 
     // The model that will actually answer: the member's pick or preference when allowed, else the orchestrator's.

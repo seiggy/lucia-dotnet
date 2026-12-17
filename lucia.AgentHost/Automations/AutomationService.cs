@@ -14,6 +14,21 @@ public sealed class AutomationService(IMemberDocumentStore store, TimeProvider t
     public const int MaxPrompt = 4_000;
     private const int KeptRuns = 20;
 
+    /// <summary>The run time limits a member can pick, in minutes; null means no limit.</summary>
+    public static readonly IReadOnlyList<int> TimeoutPresets = [15, 30, 60, 120, 240];
+
+    public const int DefaultTimeoutMinutes = 30;
+
+    /// <summary>
+    /// Tools an automation can be allowed or blocked by name, beside the agents. Reading memories is
+    /// read-only and always runs; saving and forgetting change things, so they need allowing.
+    /// </summary>
+    public static IReadOnlyList<(string Id, string Name, string Description)> ToolCapabilities { get; } =
+    [
+        ("memory_remember", "Save memories", "Saves a fact or preference to your personal memory when the prompt asks it to."),
+        ("memory_forget", "Forget memories", "Removes a saved fact or preference from your personal memory when the prompt asks it to."),
+    ];
+
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public async Task<IReadOnlyList<Automation>> ListAsync(string memberId, CancellationToken ct = default) =>
@@ -61,9 +76,15 @@ public sealed class AutomationService(IMemberDocumentStore store, TimeProvider t
         {
             return null;
         }
+        // A resumed run replaces its "waiting" entry, keeping anything it was refused before it paused.
+        var earlier = run.ConversationId is null ? null : current.Runs.FirstOrDefault(r => r.ConversationId == run.ConversationId);
+        if (earlier is not null && earlier.Refused.Count > 0)
+        {
+            run = run with { Refused = [.. earlier.Refused.Concat(run.Refused).Distinct(StringComparer.Ordinal)] };
+        }
         var updated = current with
         {
-            Runs = [run, .. current.Runs.Take(KeptRuns - 1)],
+            Runs = [run, .. current.Runs.Where(r => r != earlier).Take(KeptRuns - 1)],
             NextRunAt = NextOccurrences(current.Cron, current.TimeZone, time.GetUtcNow(), 1).FirstOrDefault(),
         };
         await SaveAsync(updated, ct).ConfigureAwait(false);
@@ -176,6 +197,10 @@ public sealed class AutomationService(IMemberDocumentStore store, TimeProvider t
         {
             throw new ArgumentException("That schedule never runs.");
         }
+        if (request.TimeoutMinutes is { } timeout && !TimeoutPresets.Contains(timeout))
+        {
+            throw new ArgumentException($"A run's time limit is {string.Join(", ", TimeoutPresets)} minutes, or none.");
+        }
         return new Automation
         {
             Id = id,
@@ -193,6 +218,7 @@ public sealed class AutomationService(IMemberDocumentStore store, TimeProvider t
             DeviceId = string.IsNullOrWhiteSpace(request.DeviceId) ? null : request.DeviceId.Trim(),
             DeviceTools = string.IsNullOrWhiteSpace(request.DeviceId) ? [] : Clean(request.DeviceTools),
             Sites = string.IsNullOrWhiteSpace(request.DeviceId) ? [] : CleanSites(request.Sites),
+            TimeoutMinutes = request.TimeoutMinutes,
             NextRunAt = next[0],
             Runs = runs,
         };

@@ -7,9 +7,10 @@ namespace lucia.Agents.Providers;
 /// <summary>
 /// Turns a tool call a model wrote as text back into a real call. Qwen-style models sometimes emit
 /// <c>&lt;tool_call&gt;&lt;function=Name&gt;&lt;parameter=x&gt;…</c> (or a JSON body) as plain content when
-/// the server's parser misses it, which would otherwise reach the chat as a reply. Only calls to
-/// tools offered on the request are converted, so they still go through the broker; anything else
-/// is left as text.
+/// the server's parser misses it, which would otherwise reach the chat as a reply. While tools are
+/// offered, each call becomes a real one and still goes through the broker; a call to a tool that
+/// wasn't offered goes back to the model as "not found". When no tools are offered, as on the
+/// wrap-up round after the tool-round limit, the markup is dropped and only the prose stays.
 /// </summary>
 public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : DelegatingChatClient(innerClient)
 {
@@ -19,6 +20,7 @@ public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : 
         var offered = options?.Tools?.OfType<AIFunctionDeclaration>().ToDictionary(t => t.Name, StringComparer.Ordinal);
         if (offered is not { Count: > 0 })
         {
+            StripCalls(response);
             return response;
         }
         // A model can make real calls and write another as text in the same reply; the text one still counts.
@@ -34,10 +36,6 @@ public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : 
                     continue;
                 }
                 var parsed = ParseCalls(text, offered);
-                if (parsed.Count == 0)
-                {
-                    continue;
-                }
                 var calls = parsed.Where(call => made.Add(Signature(call))).ToList();
                 var before = text[..text.IndexOf("<tool_call>", StringComparison.Ordinal)].Trim();
                 message.Contents.RemoveAt(i);
@@ -51,7 +49,7 @@ public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : 
                     message.Contents.Insert(at++, call);
                 }
                 i = at - 1;
-                converted = true;
+                converted |= calls.Count > 0;
             }
         }
         if (converted)
@@ -59,6 +57,29 @@ public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : 
             response.FinishReason = ChatFinishReason.ToolCalls;
         }
         return response;
+    }
+
+    // Nothing can run the calls, so keep only what the model said before them.
+    private static void StripCalls(ChatResponse response)
+    {
+        foreach (var message in response.Messages.Where(m => m.Role == ChatRole.Assistant))
+        {
+            for (var i = message.Contents.Count - 1; i >= 0; i--)
+            {
+                if (message.Contents[i] is TextContent { Text: { } text } && text.IndexOf("<tool_call>", StringComparison.Ordinal) is var at and >= 0)
+                {
+                    var before = text[..at].Trim();
+                    if (before.Length > 0)
+                    {
+                        message.Contents[i] = new TextContent(before);
+                    }
+                    else
+                    {
+                        message.Contents.RemoveAt(i);
+                    }
+                }
+            }
+        }
     }
 
     // The tool and its arguments, so a written call that repeats a real one isn't made twice.
@@ -73,15 +94,14 @@ public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : 
             var body = block.Groups[1].Value;
             if (XmlFunction().Match(body) is { Success: true } xml)
             {
-                if (offered.TryGetValue(xml.Groups[1].Value, out var tool))
+                var name = xml.Groups[1].Value;
+                offered.TryGetValue(name, out var tool);
+                var arguments = new Dictionary<string, object?>(StringComparer.Ordinal);
+                foreach (Match parameter in XmlParameter().Matches(xml.Groups[2].Value))
                 {
-                    var arguments = new Dictionary<string, object?>(StringComparer.Ordinal);
-                    foreach (Match parameter in XmlParameter().Matches(xml.Groups[2].Value))
-                    {
-                        arguments[parameter.Groups[1].Value] = Value(tool, parameter.Groups[1].Value, TrimLine(parameter.Groups[2].Value));
-                    }
-                    calls.Add(new FunctionCallContent(NewCallId(), tool.Name, arguments));
+                    arguments[parameter.Groups[1].Value] = Value(tool, parameter.Groups[1].Value, TrimLine(parameter.Groups[2].Value));
                 }
+                calls.Add(new FunctionCallContent(NewCallId(), name, arguments));
             }
             else if (TryParseJsonCall(body.Trim(), offered) is { } json)
             {
@@ -97,7 +117,7 @@ public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : 
         {
             using var document = JsonDocument.Parse(body);
             var root = document.RootElement;
-            if (root.TryGetProperty("name", out var name) && name.GetString() is { } toolName && offered.ContainsKey(toolName))
+            if (root.TryGetProperty("name", out var name) && name.GetString() is { } toolName)
             {
                 var arguments = new Dictionary<string, object?>(StringComparer.Ordinal);
                 if (root.TryGetProperty("arguments", out var args) && args.ValueKind == JsonValueKind.Object)
@@ -118,9 +138,9 @@ public sealed partial class LeakedToolCallChatClient(IChatClient innerClient) : 
     }
 
     // A string parameter stays text; anything else is read as JSON when it parses (numbers, booleans, objects).
-    private static object? Value(AIFunctionDeclaration tool, string name, string raw)
+    private static object? Value(AIFunctionDeclaration? tool, string name, string raw)
     {
-        var isString = tool.JsonSchema.TryGetProperty("properties", out var properties)
+        var isString = tool is not null && tool.JsonSchema.TryGetProperty("properties", out var properties)
             && properties.TryGetProperty(name, out var schema)
             && schema.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String && type.GetString() == "string";
         if (isString)

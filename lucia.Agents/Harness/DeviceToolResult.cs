@@ -11,6 +11,9 @@ public sealed record DeviceToolResult(string Status, string Output)
 
     public const string DeclinedStatus = "declined";
 
+    /// <summary>Not a device answer: the run hibernated while the call waited on a person or an offline device.</summary>
+    public const string HibernatedStatus = "hibernated";
+
     public bool Succeeded => Status == OkStatus;
 
     public static DeviceToolResult Ok(string output) => new(OkStatus, output);
@@ -18,4 +21,6 @@ public sealed record DeviceToolResult(string Status, string Output)
     public static DeviceToolResult Error(string output) => new(ErrorStatus, output);
 
     public static DeviceToolResult Declined() => new(DeclinedStatus, "The member declined.");
+
+    public static DeviceToolResult Hibernated() => new(HibernatedStatus, "Paused until the member or device answers.");
 }

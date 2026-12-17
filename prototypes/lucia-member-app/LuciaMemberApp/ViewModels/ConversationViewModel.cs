@@ -385,6 +385,8 @@ public partial class ConversationViewModel : ViewModelBase
         }
 
         LastActiveAt = summary.LastActiveAt;
+        // New activity means a paused run finished.
+        _pausedRunId = null;
         _agentId = summary.AgentId ?? _agentId;
         PageUrl = summary.PageUrl ?? PageUrl;
         AgentsChanged();
@@ -501,33 +503,7 @@ public partial class ConversationViewModel : ViewModelBase
         await GuardAsync(async () =>
         {
             var target = SelectedTarget.Id is { } targetId && SelectedTarget.Online ? targetId : null;
-            var reply = await _shell.Client.SendAsync(sent, ConversationId, _shell.DevicePayload(target), SelectedModel?.Id, ReasoningEffort, attachmentIds, _agentId);
-            while (reply is { Type: "tool_call" or "consent", RunId: { } runId })
-            {
-                _runId = runId;
-                if (reply.Consent is { } consent)
-                {
-                    var allowed = await ApproveRemoteAsync(consent);
-                    if (_stopping)
-                    {
-                        reply = new ConversationReply("llm", "Stopped. Nothing else was done.", ConversationId, false);
-                        break;
-                    }
-                    reply = await _shell.Client.AnswerConsentAsync(runId, consent.CallId, allowed);
-                    continue;
-                }
-                if (reply.ToolCall is not { } call)
-                {
-                    break;
-                }
-                var (status, output) = await RunDeviceToolAsync(call);
-                if (_stopping)
-                {
-                    reply = new ConversationReply("llm", "Stopped. Nothing else was done.", ConversationId, false);
-                    break;
-                }
-                reply = await _shell.Client.PostToolResultAsync(runId, call.CallId, status, output);
-            }
+            var reply = await FollowRunAsync(await _shell.Client.SendAsync(sent, ConversationId, _shell.DevicePayload(target), SelectedModel?.Id, ReasoningEffort, attachmentIds, _agentId));
 
             var isNew = ConversationId is null;
             ConversationId = reply.ConversationId ?? ConversationId;
@@ -538,6 +514,68 @@ public partial class ConversationViewModel : ViewModelBase
                 _shell.Promote(this);
             }
         });
+        FinishRun();
+    }
+
+    /// <summary>
+    /// A run that paused here needs this device again, such as a call to run or a yes to give after
+    /// another device came back: carries it on in this chat.
+    /// </summary>
+    public async Task ResumeRunAsync(string runId)
+    {
+        if (IsSending || _runId == runId)
+        {
+            return;
+        }
+        IsSending = true;
+        await GuardAsync(async () =>
+        {
+            var reply = await FollowRunAsync(await _shell.Client.GetRunStepAsync(runId));
+            ConversationId = reply.ConversationId ?? ConversationId;
+            Messages.Add(new ChatMessageViewModel(reply.Text ?? string.Empty, isUser: false, reply.Type, reply.NeedsInput));
+            NeedsInput = reply.NeedsInput;
+        });
+        FinishRun();
+    }
+
+    /// <summary>A run of this chat is paused on the server, waiting on the member or another device.</summary>
+    public bool IsPaused => _pausedRunId is not null;
+
+    private string? _pausedRunId;
+
+    // Works through a run's steps on this device until it replies or pauses.
+    private async Task<ConversationReply> FollowRunAsync(ConversationReply reply)
+    {
+        while (reply is { Type: "tool_call" or "consent", RunId: { } runId })
+        {
+            _runId = runId;
+            if (reply.Consent is { } consent)
+            {
+                var allowed = await ApproveRemoteAsync(consent);
+                if (_stopping)
+                {
+                    return new ConversationReply("llm", "Stopped. Nothing else was done.", ConversationId, false);
+                }
+                reply = await _shell.Client.AnswerConsentAsync(runId, consent.CallId, allowed);
+                continue;
+            }
+            if (reply.ToolCall is not { } call)
+            {
+                break;
+            }
+            var (status, output) = await RunDeviceToolAsync(call);
+            if (_stopping)
+            {
+                return new ConversationReply("llm", "Stopped. Nothing else was done.", ConversationId, false);
+            }
+            reply = await _shell.Client.PostToolResultAsync(runId, call.CallId, status, output);
+        }
+        _pausedRunId = reply.Type == "waiting" ? reply.RunId ?? _runId : null;
+        return reply;
+    }
+
+    private void FinishRun()
+    {
         _runId = null;
         _stopping = false;
         PendingConsent = null;

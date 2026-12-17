@@ -44,6 +44,12 @@ public sealed record Automation
 
     /// <summary>The only sites the device's browser may open, subdomains included.</summary>
     public IReadOnlyList<string> Sites { get; init; } = [];
+
+    /// <summary>
+    /// How long a run may work before Lucia stops it: one of <see cref="AutomationService.TimeoutPresets"/>,
+    /// or null for no limit. Time spent hibernated, waiting on a person or an offline device, doesn't count.
+    /// </summary>
+    public int? TimeoutMinutes { get; init; } = AutomationService.DefaultTimeoutMinutes;
     public DateTimeOffset? NextRunAt { get; init; }
 
     /// <summary>The most recent runs, newest first.</summary>

@@ -39,14 +39,19 @@ public static class DeviceLinkApi
             }));
         });
 
-        group.MapPut("/{deviceId}", (string deviceId, [FromBody] DeviceRegistrationRequest registration, ClaimsPrincipal user, DeviceLinkRegistry links) =>
+        group.MapPut("/{deviceId}", (string deviceId, [FromBody] DeviceRegistrationRequest registration, ClaimsPrincipal user, DeviceLinkRegistry links, DeviceRunRegistry runs, ILoggerFactory logs) =>
         {
             if (deviceId.Length > 128 || string.IsNullOrWhiteSpace(registration.Name) || !DeviceToolRules.AreValid(registration.Tools))
             {
                 return Results.BadRequest(new { error = $"Name the device. {DeviceToolRules.Problem}" });
             }
-            links.Register(MemberId(user), deviceId, registration.Name.Trim()[..Math.Min(registration.Name.Trim().Length, 80)],
+            var memberId = MemberId(user);
+            links.Register(memberId, deviceId, registration.Name.Trim()[..Math.Min(registration.Name.Trim().Length, 80)],
                 registration.Platform ?? "unknown", registration.Shell, registration.Tools);
+            // Runs paused on this device pick up again now that it's here.
+            _ = runs.DeviceOnlineAsync(memberId, deviceId).ContinueWith(
+                t => logs.CreateLogger(typeof(DeviceLinkApi)).LogWarning(t.Exception, "Couldn't resume runs for device {DeviceId}", deviceId),
+                CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted, TaskScheduler.Default);
             return Results.NoContent();
         });
 
@@ -59,9 +64,9 @@ public static class DeviceLinkApi
             return events is null ? Results.NotFound(new { error = "Register this device first." }) : Results.Ok(events);
         });
 
-        group.MapPost("/{deviceId}/runs/{runId}/results", (string deviceId, string runId, [FromBody] DeviceToolResultRequest result, ClaimsPrincipal user, DeviceRunRegistry runs) =>
+        group.MapPost("/{deviceId}/runs/{runId}/results", async (string deviceId, string runId, [FromBody] DeviceToolResultRequest result, ClaimsPrincipal user, DeviceRunRegistry runs, CancellationToken ct) =>
         {
-            if (runs.Get(runId, MemberId(user)) is not { } handle)
+            if (await runs.GetAsync(runId, MemberId(user), ct).ConfigureAwait(false) is not { } handle)
             {
                 return Results.NotFound(new { error = "That run has ended." });
             }
@@ -75,9 +80,9 @@ public static class DeviceLinkApi
                 : Results.Conflict(new { error = "That call isn't waiting for this device." });
         });
 
-        group.MapPost("/{deviceId}/runs/{runId}/consent", (string deviceId, string runId, [FromBody] DeviceConsentRequest consent, ClaimsPrincipal user, DeviceRunRegistry runs, DeviceLinkRegistry links) =>
+        group.MapPost("/{deviceId}/runs/{runId}/consent", async (string deviceId, string runId, [FromBody] DeviceConsentRequest consent, ClaimsPrincipal user, DeviceRunRegistry runs, DeviceLinkRegistry links, CancellationToken ct) =>
         {
-            if (runs.Get(runId, MemberId(user)) is not { } handle)
+            if (await runs.GetAsync(runId, MemberId(user), ct).ConfigureAwait(false) is not { } handle)
             {
                 return Results.NotFound(new { error = "That run has ended." });
             }

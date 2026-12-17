@@ -7,13 +7,14 @@ namespace lucia.AgentHost.DeviceTools;
 /// <summary>
 /// Something for a linked device: "tool_call" (run a call for a run another device started),
 /// "consent_answer" (the member's answer to that call's consent request), or "session" (a chat
-/// changed on another device).
+/// changed on another device), or "run" (a run this device started has something for it again: fetch its step).
 /// </summary>
 public sealed record DeviceLinkEvent
 {
     public const string ToolCallType = "tool_call";
     public const string ConsentAnswerType = "consent_answer";
     public const string SessionType = "session";
+    public const string RunType = "run";
 
     [JsonPropertyName("type")]
     public required string Type { get; init; }
@@ -72,4 +73,6 @@ public sealed record DeviceLinkEvent
     };
 
     public static DeviceLinkEvent ForSession(string conversationId) => new() { Type = SessionType, ConversationId = conversationId };
+
+    public static DeviceLinkEvent ForRun(string runId, string? conversationId) => new() { Type = RunType, RunId = runId, ConversationId = conversationId };
 }
