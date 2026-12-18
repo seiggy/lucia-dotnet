@@ -48,6 +48,7 @@ public partial class App : Application
                 desktop.MainWindow = window;
                 Tray = new LuciaMemberApp.Services.TrayHost(this, window, LuciaMemberApp.Services.AppSettings.Load().MinimizeToTray);
             }
+#if !IOS
             // Launched again: come to the front (out of the tray if hidden) and take any pairing link it was given.
             if (Program.Instance is { } instance && desktop.MainWindow is { } shown)
             {
@@ -70,6 +71,7 @@ public partial class App : Application
                     }
                 });
             }
+#endif
         }
         else if (ApplicationLifetime is ISingleViewApplicationLifetime phone)
         {

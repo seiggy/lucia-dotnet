@@ -17,7 +17,7 @@
                      Text="Ask an administrator for a pairing code. They make one under Family, on your Devices &amp; sign-in tab." />
         </StackPanel>
 
-        <StackPanel Spacing="14">
+        <StackPanel x:Name="Fields" Spacing="14">
           <StackPanel Spacing="6">
             <TextBlock Classes="label" Text="Server" />
             <TextBox Text="{Binding Server}" PlaceholderText="http://lucia.local:7233" />

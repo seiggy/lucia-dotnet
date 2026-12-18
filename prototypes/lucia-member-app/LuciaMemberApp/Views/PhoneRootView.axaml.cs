@@ -37,6 +37,14 @@ public partial class PhoneRootView : UserControl
         }
     }
 
+    private void OnSignInSizeChanged(object? sender, SizeChangedEventArgs e)
+    {
+        if (sender is SignInView signIn && e.NewSize.Height < e.PreviousSize.Height)
+        {
+            signIn.RevealFields();
+        }
+    }
+
     private void ApplySafeArea(Thickness safe)
     {
         Resources["SafeTop"] = new Thickness(0, safe.Top, 0, 0);

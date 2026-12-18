@@ -45,7 +45,7 @@ A device that isn't open can't be used. The assistant says so instead of waiting
 
 The same project builds an iPhone app (`net11.0-ios`), designed for the iPhone 16 Pro: a **Devices** home with each device's chats, **Chats**, **Approvals**, and **Settings** tabs, and one chat pushed over them. The paperclip attaches photos from the library, a new photo from the camera, or files from Files; HEIC photos are converted to JPEG. Pair it by scanning the portal's QR code with the Camera app (it opens `lucia://pair?...`) or by pasting the link. Single sign-on isn't offered on iPhone yet.
 
-On a Mac with Xcode (iOS 26 SDK) and the .NET 11 SDK:
+Use the .NET 11 SDK on a Mac with [the matching Xcode version](https://aka.ms/xcode-requirement). The default iOS workload for SDK 11.0.101 requires Xcode 27.2. For Xcode 27.3, run `dotnet workload install ios --version 11.0.101.2` from `prototypes/lucia-member-app` before building.
 
 ```bash
 cd prototypes/lucia-member-app

@@ -4,6 +4,7 @@
              xmlns:v="using:LuciaMemberApp.Views"
              x:Class="LuciaMemberApp.Views.PhoneRootView"
              x:DataType="vm:MainViewModel"
+             TopLevel.AutoSafeAreaPadding="False"
              Background="{DynamicResource Void}"
              Foreground="{DynamicResource Light}"
              FontSize="16">
@@ -17,7 +18,9 @@
   </UserControl.Resources>
   <UserControl.DataTemplates>
     <DataTemplate DataType="vm:SignInViewModel">
-      <v:SignInView Margin="{DynamicResource SafeTop}" />
+      <Border Padding="{DynamicResource ComposerInset}">
+        <v:SignInView Margin="{DynamicResource SafeTop}" SizeChanged="OnSignInSizeChanged" />
+      </Border>
     </DataTemplate>
     <DataTemplate DataType="vm:ShellViewModel">
       <v:PhoneShellView DataContext="{Binding Phone}" />

@@ -3,7 +3,7 @@
 #   bash build-ios.sh                 # iPhone 16 Pro simulator
 #   bash build-ios.sh device          # a connected iPhone; needs a signing identity, see README
 #   bash build-ios.sh device <udid>   # a specific iPhone
-# Needs Xcode (with iOS 26 SDK), the .NET 11 SDK, and: dotnet workload install ios
+# Needs the .NET 11 SDK and matching Xcode and iOS workload versions (see README).
 set -euo pipefail
 cd "$(dirname "$0")"
 project=LuciaMemberApp/LuciaMemberApp.csproj
