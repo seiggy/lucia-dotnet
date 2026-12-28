@@ -33,5 +33,8 @@ public enum ProviderType
     GitHubCopilot,
 
     /// <summary>llama.cpp server using its OpenAI-compatible API.</summary>
-    LlamaCpp
+    LlamaCpp,
+
+    /// <summary>TrustedRouter API (OpenAI-compatible endpoint with a public model catalog).</summary>
+    TrustedRouter
 }

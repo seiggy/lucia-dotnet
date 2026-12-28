@@ -594,6 +594,7 @@ function ModelTelemetryStep({
 const PROVIDER_TYPES: { value: ProviderType; label: string; placeholder: string }[] = [
   { value: 'OpenAI', label: 'OpenAI', placeholder: 'gpt-4o' },
   { value: 'OpenRouter', label: 'OpenRouter', placeholder: 'openai/gpt-4.1-mini' },
+  { value: 'TrustedRouter', label: 'TrustedRouter', placeholder: 'openai/gpt-4.1-mini' },
   { value: 'LlamaCpp', label: 'llama.cpp (local)', placeholder: 'qwen3.5-9b' },
   { value: 'Anthropic', label: 'Anthropic', placeholder: 'claude-sonnet-4-20250514' },
   { value: 'GoogleGemini', label: 'Google Gemini', placeholder: 'gemini-2.0-flash' },
@@ -870,6 +871,20 @@ function AiProviderStep({ onComplete }: { onComplete: () => void }) {
                 OpenRouter uses an OpenAI-compatible API. Use your OpenRouter API key and endpoint.
               </p>
             )}
+            {providerType === 'TrustedRouter' && (
+              <p className="mt-1 text-xs text-dust">
+                TrustedRouter uses an OpenAI-compatible API. Create a key in the{' '}
+                <a
+                  href="https://trustedrouter.com/console/api-keys?utm_source=lucia"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-amber hover:underline"
+                >
+                  TrustedRouter console
+                </a>
+                .
+              </p>
+            )}
           </div>
 
           {/* Endpoint */}
@@ -927,7 +942,13 @@ function AiProviderStep({ onComplete }: { onComplete: () => void }) {
                 type="password"
                 value={apiKey}
                 onChange={e => setApiKey(e.target.value)}
-                placeholder={providerType === 'OpenRouter' ? 'sk-or-v1-... (OpenRouter API key)' : 'sk-... or your API key'}
+                placeholder={
+                  providerType === 'OpenRouter'
+                    ? 'sk-or-v1-... (OpenRouter API key)'
+                    : providerType === 'TrustedRouter'
+                      ? 'sk-tr-... (TrustedRouter API key)'
+                      : 'sk-... or your API key'
+                }
                 className={inputStyle}
               />
             </div>

@@ -22,6 +22,7 @@ type FormMode = 'list' | 'create' | 'edit'
 const PROVIDER_TYPES: { value: ProviderType; label: string; hint: string }[] = [
   { value: 'OpenAI', label: 'OpenAI', hint: 'OpenAI API (default endpoint: https://api.openai.com/v1)' },
   { value: 'OpenRouter', label: 'OpenRouter', hint: 'OpenRouter API (recommended endpoint: https://openrouter.ai/api/v1)' },
+  { value: 'TrustedRouter', label: 'TrustedRouter', hint: 'TrustedRouter API (default endpoint: https://api.trustedrouter.com/v1)' },
   { value: 'LlamaCpp', label: 'llama.cpp', hint: 'Local llama.cpp server (for example: http://localhost:8080)' },
   { value: 'AzureOpenAI', label: 'Azure OpenAI', hint: 'Azure-hosted OpenAI deployments' },
   { value: 'AzureAIInference', label: 'Azure AI Inference', hint: 'Azure AI model inference endpoint' },
@@ -39,7 +40,7 @@ const AUTH_TYPES = [
 ]
 
 function supportsOpenAiCompatibleModelDiscovery(providerType: ProviderType): boolean {
-  return providerType === 'OpenAI' || providerType === 'OpenRouter' || providerType === 'LlamaCpp' || providerType === 'GoogleGemini'
+  return providerType === 'OpenAI' || providerType === 'OpenRouter' || providerType === 'TrustedRouter' || providerType === 'LlamaCpp' || providerType === 'GoogleGemini'
 }
 
 function supportsModelDiscovery(providerType: ProviderType): boolean {
@@ -303,6 +304,7 @@ export default function ModelProvidersPage() {
     const endpoint = (form.endpoint ?? '').trim()
     const providerType: ProviderType =
       form.providerType === 'OpenRouter' ||
+      form.providerType === 'TrustedRouter' ||
       form.providerType === 'LlamaCpp' ||
       form.providerType === 'GoogleGemini'
         ? form.providerType
@@ -592,6 +594,8 @@ export default function ModelProvidersPage() {
                       ? 'http://localhost:11434'
                       : form.providerType === 'OpenRouter'
                         ? 'https://openrouter.ai/api/v1'
+                        : form.providerType === 'TrustedRouter'
+                          ? 'Leave blank for api.trustedrouter.com'
                         : form.providerType === 'LlamaCpp'
                           ? 'http://localhost:8080'
                         : form.providerType === 'OpenAI'
@@ -675,7 +679,7 @@ export default function ModelProvidersPage() {
                   placeholder={
                     form.providerType === 'Ollama'
                       ? 'e.g. llama3.1:8b or use Load models'
-                      : form.providerType === 'OpenRouter'
+                      : form.providerType === 'OpenRouter' || form.providerType === 'TrustedRouter'
                         ? 'e.g. openai/gpt-4.1-mini or use Load models'
                         : form.providerType === 'LlamaCpp'
                           ? form.purpose === 'Embedding'
@@ -721,6 +725,8 @@ export default function ModelProvidersPage() {
                       placeholder={
                         form.providerType === 'OpenRouter'
                           ? 'sk-or-v1-... (OpenRouter API key)'
+                          : form.providerType === 'TrustedRouter'
+                            ? 'sk-tr-... (TrustedRouter API key)'
                           : form.providerType === 'GoogleGemini'
                             ? 'AIza... (Google API key)'
                             : 'sk-... or your API key'

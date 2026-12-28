@@ -17,6 +17,9 @@
   initialization is shared, selected tools retain their instruction hints,
   and unavailable saved selections remain visible and removable. The authenticated
   `GET /api/agent-definitions/tools/plugins` endpoint exposes the tool catalog. (#348)
+- TrustedRouter is a model provider for chat and embeddings. Load models reads its
+  public catalog without the API key and lists the models that support tools.
+  Requests to TrustedRouter carry an `X-Title: Lucia` header.
 
 ## Fixed
 

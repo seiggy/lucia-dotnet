@@ -1,4 +1,5 @@
 using System.ClientModel;
+using System.ClientModel.Primitives;
 using Anthropic;
 using Azure;
 using Azure.AI.Inference;
@@ -21,12 +22,13 @@ namespace lucia.Agents.Providers;
 
 /// <summary>
 /// Creates IChatClient and IEmbeddingGenerator instances from stored ModelProvider configurations.
-/// Supports OpenAI, OpenRouter, llama.cpp, Azure OpenAI, Azure AI Inference, Ollama, Anthropic, Google Gemini,
-/// and GitHub Copilot SDK.
+/// Supports OpenAI, OpenRouter, TrustedRouter, llama.cpp, Azure OpenAI, Azure AI Inference, Ollama, Anthropic,
+/// Google Gemini, and GitHub Copilot SDK.
 /// </summary>
 public sealed class ModelProviderResolver : IModelProviderResolver
 {
     private const string DefaultOpenRouterEndpoint = "https://openrouter.ai/api/v1";
+    private const string DefaultTrustedRouterEndpoint = "https://api.trustedrouter.com/v1";
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<ModelProviderResolver> _logger;
@@ -58,6 +60,7 @@ public sealed class ModelProviderResolver : IModelProviderResolver
         {
             ProviderType.OpenAI => CreateOpenAIClient(provider),
             ProviderType.OpenRouter => CreateOpenRouterClient(provider),
+            ProviderType.TrustedRouter => CreateTrustedRouterClient(provider),
             ProviderType.LlamaCpp => CreateLlamaCppClient(provider),
             ProviderType.AzureOpenAI => CreateAzureOpenAIClient(provider),
             ProviderType.AzureAIInference => CreateAzureAIInferenceClient(provider),
@@ -90,6 +93,7 @@ public sealed class ModelProviderResolver : IModelProviderResolver
         {
             ProviderType.OpenAI => CreateOpenAIEmbeddingGenerator(provider),
             ProviderType.OpenRouter => CreateOpenRouterEmbeddingGenerator(provider),
+            ProviderType.TrustedRouter => CreateTrustedRouterEmbeddingGenerator(provider),
             ProviderType.LlamaCpp => CreateLlamaCppEmbeddingGenerator(provider),
             ProviderType.AzureOpenAI => CreateAzureOpenAIEmbeddingGenerator(provider),
             ProviderType.AzureAIInference => CreateAzureAIInferenceEmbeddingGenerator(provider),
@@ -97,7 +101,7 @@ public sealed class ModelProviderResolver : IModelProviderResolver
             ProviderType.GoogleGemini => CreateGeminiEmbeddingGenerator(provider),
             _ => throw new NotSupportedException(
                 $"Provider type '{provider.ProviderType}' does not support embedding generation. " +
-                "Supported types: OpenAI, OpenRouter, LlamaCpp, AzureOpenAI, AzureAIInference, Ollama, GoogleGemini.")
+                "Supported types: OpenAI, OpenRouter, TrustedRouter, LlamaCpp, AzureOpenAI, AzureAIInference, Ollama, GoogleGemini.")
         };
 
         var includeContent = IncludeModelContent;
@@ -159,6 +163,16 @@ public sealed class ModelProviderResolver : IModelProviderResolver
         var client = new OpenAIClient(credential, options);
         return client.GetChatClient(provider.ModelName)
             .AsIChatClient();
+    }
+
+    private static IChatClient CreateTrustedRouterClient(ModelProvider provider) =>
+        CreateTrustedRouterSdkClient(provider).GetChatClient(provider.ModelName).AsIChatClient();
+
+    private static OpenAIClient CreateTrustedRouterSdkClient(ModelProvider provider)
+    {
+        var options = CreateOpenAiCompatibleOptions(provider.Endpoint, DefaultTrustedRouterEndpoint);
+        options.AddPolicy(new TrustedRouterAppTitlePolicy(), PipelinePosition.PerCall);
+        return new OpenAIClient(new ApiKeyCredential(provider.Auth.ApiKey ?? "unused"), options);
     }
 
     private static IChatClient CreateLlamaCppClient(ModelProvider provider)
@@ -327,6 +341,9 @@ public sealed class ModelProviderResolver : IModelProviderResolver
         var client = new OpenAIClient(credential, options);
         return client.GetEmbeddingClient(provider.ModelName).AsIEmbeddingGenerator();
     }
+
+    private static IEmbeddingGenerator<string, Embedding<float>> CreateTrustedRouterEmbeddingGenerator(ModelProvider provider) =>
+        CreateTrustedRouterSdkClient(provider).GetEmbeddingClient(provider.ModelName).AsIEmbeddingGenerator();
 
     private static IEmbeddingGenerator<string, Embedding<float>> CreateLlamaCppEmbeddingGenerator(ModelProvider provider)
     {
