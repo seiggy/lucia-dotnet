@@ -52,6 +52,65 @@ public sealed class ProviderModelCatalogServiceTests
         Assert.Equal("test-key", capturedRequest.Headers.Authorization?.Parameter);
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData("https://api.trustedrouter.com/v1/")]
+    public async Task ListModelsAsync_TrustedRouter_ReadsPublicCatalogWithoutTheKey(string? endpoint)
+    {
+        HttpRequestMessage? capturedRequest = null;
+        var responseBody = """
+            {
+              "data": [
+                { "id": "openai/gpt-4o-mini", "supported_parameters": ["max_tokens", "tools"] },
+                { "id": "anthropic/claude-sonnet-5.5", "supported_parameters": ["tool_choice"] },
+                { "id": "example/no-tools", "supported_parameters": ["max_tokens"] },
+                { "id": "example/unknown-shape", "supported_parameters": "tools" },
+                "not-a-model"
+              ]
+            }
+            """;
+
+        var httpFactory = A.Fake<IHttpClientFactory>();
+        A.CallTo(() => httpFactory.CreateClient("ProviderModelCatalog"))
+            .Returns(new HttpClient(new FakeHttpMessageHandler(request =>
+            {
+                capturedRequest = request;
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(responseBody, Encoding.UTF8, "application/json")
+                };
+            })));
+
+        var service = new ProviderModelCatalogService(httpFactory, NullLogger<ProviderModelCatalogService>.Instance);
+
+        var result = await service.ListModelsAsync(
+            ProviderType.TrustedRouter,
+            endpoint,
+            new ModelAuthConfig { AuthType = "api-key", ApiKey = "test-key" });
+
+        Assert.Null(result.Error);
+        Assert.Equal(["anthropic/claude-sonnet-5.5", "openai/gpt-4o-mini"], result.Models);
+        Assert.Equal(
+            "https://api.trustedrouter.com/v1/models?output_modalities=text&view=compact",
+            capturedRequest!.RequestUri!.ToString());
+        Assert.Null(capturedRequest.Headers.Authorization);
+    }
+
+    [Fact]
+    public async Task ListModelsAsync_TrustedRouterNotFound_NamesTheProvider()
+    {
+        var httpFactory = A.Fake<IHttpClientFactory>();
+        A.CallTo(() => httpFactory.CreateClient("ProviderModelCatalog"))
+            .Returns(new HttpClient(new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.NotFound))));
+
+        var service = new ProviderModelCatalogService(httpFactory, NullLogger<ProviderModelCatalogService>.Instance);
+
+        var result = await service.ListModelsAsync(ProviderType.TrustedRouter, null, null);
+
+        Assert.StartsWith("TrustedRouter endpoint", result.Error, StringComparison.Ordinal);
+        Assert.Empty(result.Models);
+    }
+
     [Fact]
     public async Task ListModelsAsync_OpenRouterConnectionDetails_InvalidEndpoint_ReturnsError()
     {

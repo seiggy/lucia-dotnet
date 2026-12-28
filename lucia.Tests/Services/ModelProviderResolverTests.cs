@@ -3,6 +3,9 @@ using lucia.Agents.Configuration;
 using lucia.Agents.Configuration.UserConfiguration;
 using lucia.Agents.Providers;
 using lucia.Tests.TestDoubles;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -36,6 +39,7 @@ public sealed class ModelProviderResolverTests
         Assert.Equal(2, (int)ProviderType.AzureOpenAI);
         Assert.Equal(7, (int)ProviderType.GitHubCopilot);
         Assert.Equal(8, (int)ProviderType.LlamaCpp);
+        Assert.Equal(9, (int)ProviderType.TrustedRouter);
     }
 
     #region Helpers
@@ -117,6 +121,77 @@ public sealed class ModelProviderResolverTests
             model: "openai/gpt-4o");
         using var client = _resolver.CreateClient(provider);
         Assert.NotNull(client);
+    }
+
+    #endregion
+
+    #region TrustedRouter
+
+    [Theory]
+    [InlineData(null, "https://api.trustedrouter.com/v1")]
+    [InlineData("https://gateway.example/v1", "https://gateway.example/v1")]
+    public void CreateClient_TrustedRouter_ResolvesEndpoint(string? endpoint, string expected)
+    {
+        var provider = MakeProvider(ProviderType.TrustedRouter, endpoint: endpoint, model: "openai/gpt-4o-mini");
+        using var client = _resolver.CreateClient(provider);
+        var metadata = Assert.IsType<ChatClientMetadata>(client.GetService(typeof(ChatClientMetadata)));
+
+        Assert.Equal(new Uri(expected), metadata.ProviderUri);
+        Assert.Equal("openai/gpt-4o-mini", metadata.DefaultModelId);
+    }
+
+    [Theory]
+    [InlineData(ProviderType.TrustedRouter, "Lucia")]
+    [InlineData(ProviderType.OpenRouter, "")]
+    [InlineData(ProviderType.OpenAI, "")]
+    public async Task Requests_NameTheAppOnlyForTrustedRouter(ProviderType type, string expectedTitle)
+    {
+        var requests = new List<(string Path, string Title, string Authorization)>();
+        var builder = WebApplication.CreateSlimBuilder();
+        builder.WebHost.UseUrls("http://127.0.0.1:0");
+        await using var server = builder.Build();
+        server.MapPost("/v1/{**path}", (HttpRequest request) =>
+        {
+            requests.Add((request.Path, request.Headers["X-Title"].ToString(), request.Headers.Authorization.ToString()));
+            return request.Path.Value!.EndsWith("/embeddings", StringComparison.Ordinal)
+                ? Results.Json(new
+                {
+                    @object = "list",
+                    model = "test-model",
+                    data = new[] { new { @object = "embedding", index = 0, embedding = Convert.ToBase64String(new byte[8]) } },
+                    usage = new { prompt_tokens = 1, total_tokens = 1 }
+                })
+                : Results.Json(new
+                {
+                    id = "chat-1",
+                    @object = "chat.completion",
+                    created = 0,
+                    model = "test-model",
+                    choices = new[] { new { index = 0, finish_reason = "stop", message = new { role = "assistant", content = "hello" } } }
+                });
+        });
+        await server.StartAsync();
+
+        var provider = MakeProvider(type, endpoint: server.Urls.Single() + "/v1");
+        var chat = await _resolver.TestConnectionAsync(provider);
+        var embedding = await _resolver.TestEmbeddingConnectionAsync(provider);
+
+        Assert.True(chat.Success, chat.Message);
+        Assert.True(embedding.Success, embedding.Message);
+        Assert.Equal(["/v1/chat/completions", "/v1/embeddings"], requests.Select(request => request.Path));
+        Assert.All(requests, request => Assert.Equal(expectedTitle, request.Title));
+        Assert.All(requests, request => Assert.Equal("Bearer test-key", request.Authorization));
+    }
+
+    [Fact]
+    public void CreateEmbeddingGenerator_TrustedRouter_UsesDefaultEndpoint()
+    {
+        var provider = MakeProvider(ProviderType.TrustedRouter, model: "openai/text-embedding-3-small");
+        var generator = _resolver.CreateEmbeddingGenerator(provider);
+        var metadata = Assert.IsType<EmbeddingGeneratorMetadata>(
+            generator.GetService(typeof(EmbeddingGeneratorMetadata)));
+
+        Assert.Equal(new Uri("https://api.trustedrouter.com/v1"), metadata.ProviderUri);
     }
 
     #endregion

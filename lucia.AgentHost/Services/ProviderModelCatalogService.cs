@@ -16,6 +16,7 @@ public sealed class ProviderModelCatalogService
     private const string DefaultOllamaEndpoint = "http://localhost:11434";
     private const string DefaultOpenAiEndpoint = "https://api.openai.com/v1/";
     private const string DefaultOpenRouterEndpoint = "https://openrouter.ai/api/v1";
+    private const string DefaultTrustedRouterEndpoint = "https://api.trustedrouter.com/v1";
     private const string DefaultGeminiEndpoint = "https://generativelanguage.googleapis.com/v1beta/openai/";
 
     private readonly IHttpClientFactory _httpClientFactory;
@@ -44,7 +45,11 @@ public sealed class ProviderModelCatalogService
         {
             ProviderType.Ollama => await ListOllamaModelsAsync(endpoint, ct).ConfigureAwait(false),
             ProviderType.OpenAI => await ListOpenAiCompatibleModelsAsync(endpoint, auth?.ApiKey, DefaultOpenAiEndpoint, ct).ConfigureAwait(false),
-            ProviderType.OpenRouter => await ListOpenRouterModelsAsync(endpoint, auth?.ApiKey, ct).ConfigureAwait(false),
+            ProviderType.OpenRouter => await ListToolCapableModelsAsync(
+                "OpenRouter", endpoint, DefaultOpenRouterEndpoint, "supported_parameters=tools", auth?.ApiKey, ct).ConfigureAwait(false),
+            // TrustedRouter's catalog is public, so the saved key is not sent with it.
+            ProviderType.TrustedRouter => await ListToolCapableModelsAsync(
+                "TrustedRouter", endpoint, DefaultTrustedRouterEndpoint, "output_modalities=text&view=compact", apiKey: null, ct).ConfigureAwait(false),
             ProviderType.LlamaCpp => await ListLlamaCppModelsAsync(endpoint, auth?.ApiKey, ct).ConfigureAwait(false),
             ProviderType.GoogleGemini => await ListOpenAiCompatibleModelsAsync(endpoint, auth?.ApiKey, DefaultGeminiEndpoint, ct).ConfigureAwait(false),
             _ => new ProviderModelsResponse
@@ -116,21 +121,24 @@ public sealed class ProviderModelCatalogService
             ct).ConfigureAwait(false);
     }
 
-    private async Task<ProviderModelsResponse> ListOpenRouterModelsAsync(
+    private async Task<ProviderModelsResponse> ListToolCapableModelsAsync(
+        string providerName,
         string? endpoint,
+        string defaultEndpoint,
+        string catalogQuery,
         string? apiKey,
         CancellationToken ct)
     {
         var result = new ProviderModelsResponse();
-        var baseUrl = string.IsNullOrWhiteSpace(endpoint) ? DefaultOpenRouterEndpoint : endpoint.Trim();
+        var baseUrl = string.IsNullOrWhiteSpace(endpoint) ? defaultEndpoint : endpoint.Trim();
 
         if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) || (uri.Scheme != "http" && uri.Scheme != "https"))
         {
-            result.Error = "Invalid OpenRouter endpoint URL";
+            result.Error = $"Invalid {providerName} endpoint URL";
             return result;
         }
 
-        var modelsUri = BuildOpenRouterModelsEndpoint(uri);
+        var modelsUri = BuildCatalogEndpoint(uri, catalogQuery);
 
         try
         {
@@ -144,19 +152,19 @@ public sealed class ProviderModelCatalogService
             using var response = await client.SendAsync(request, ct).ConfigureAwait(false);
             if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             {
-                result.Error = $"OpenRouter authentication failed for {modelsUri}. Verify the API key.";
+                result.Error = $"{providerName} authentication failed for {modelsUri}. Verify the API key.";
                 return result;
             }
 
             if (response.StatusCode == HttpStatusCode.NotFound)
             {
-                result.Error = $"OpenRouter endpoint {modelsUri} is invalid. Verify the endpoint URL.";
+                result.Error = $"{providerName} endpoint {modelsUri} is invalid. Verify the endpoint URL.";
                 return result;
             }
 
             if (!response.IsSuccessStatusCode)
             {
-                result.Error = $"OpenRouter model discovery failed at {modelsUri}: {(int)response.StatusCode} {response.ReasonPhrase}.";
+                result.Error = $"{providerName} model discovery failed at {modelsUri}: {(int)response.StatusCode} {response.ReasonPhrase}.";
                 return result;
             }
 
@@ -165,12 +173,12 @@ public sealed class ProviderModelCatalogService
 
             if (!document.RootElement.TryGetProperty("data", out var dataElement) || dataElement.ValueKind != JsonValueKind.Array)
             {
-                result.Error = $"OpenRouter model catalog response from {modelsUri} did not include a 'data' array.";
+                result.Error = $"{providerName} model catalog response from {modelsUri} did not include a 'data' array.";
                 return result;
             }
 
             result.Models = dataElement.EnumerateArray()
-                .Where(IsOpenRouterToolCapable)
+                .Where(IsToolCapable)
                 .Select(item => item.TryGetProperty("id", out var idElement) ? idElement.GetString() : null)
                 .Where(id => !string.IsNullOrWhiteSpace(id))
                 .Distinct(StringComparer.Ordinal)
@@ -179,7 +187,7 @@ public sealed class ProviderModelCatalogService
         }
         catch (HttpRequestException ex)
         {
-            result.Error = $"Cannot reach OpenRouter endpoint at {modelsUri}: {ex.Message}";
+            result.Error = $"Cannot reach {providerName} endpoint at {modelsUri}: {ex.Message}";
         }
         catch (TaskCanceledException ex) when (!ct.IsCancellationRequested)
         {
@@ -187,8 +195,8 @@ public sealed class ProviderModelCatalogService
         }
         catch (JsonException ex)
         {
-            _logger.LogWarning(ex, "Invalid JSON response while listing OpenRouter models from {Endpoint}", modelsUri);
-            result.Error = $"Received an invalid OpenRouter response from {modelsUri}.";
+            _logger.LogWarning(ex, "Invalid JSON response while listing {Provider} models from {Endpoint}", providerName, modelsUri);
+            result.Error = $"Received an invalid {providerName} response from {modelsUri}.";
         }
 
         return result;
@@ -287,20 +295,21 @@ public sealed class ProviderModelCatalogService
             : new Uri(normalizedBase, "models");
     }
 
-    private static Uri BuildOpenRouterModelsEndpoint(Uri providerEndpoint)
+    private static Uri BuildCatalogEndpoint(Uri providerEndpoint, string catalogQuery)
     {
         var modelsEndpoint = BuildModelsEndpoint(providerEndpoint);
         var builder = new UriBuilder(modelsEndpoint);
         var query = builder.Query.TrimStart('?');
         builder.Query = string.IsNullOrWhiteSpace(query)
-            ? "supported_parameters=tools"
-            : $"{query}&supported_parameters=tools";
+            ? catalogQuery
+            : $"{query}&{catalogQuery}";
         return builder.Uri;
     }
 
-    private static bool IsOpenRouterToolCapable(JsonElement modelElement)
+    private static bool IsToolCapable(JsonElement modelElement)
     {
-        if (!modelElement.TryGetProperty("supported_parameters", out var supportedParameters) ||
+        if (modelElement.ValueKind != JsonValueKind.Object ||
+            !modelElement.TryGetProperty("supported_parameters", out var supportedParameters) ||
             supportedParameters.ValueKind != JsonValueKind.Array)
         {
             return false;
